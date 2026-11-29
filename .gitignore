@@ -1,0 +1,10 @@
+# Assignment brief is confidential; keep it out of the repo
+*.pdf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Local Claude settings
+.claude/settings.local.json
