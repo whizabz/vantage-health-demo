@@ -91,3 +91,9 @@ A running history of how this case study was built with Claude: the prompts used
 - **Decision:** the assignment PDF is left out of the repo (`.gitignore`) because it's marked confidential.
 - Commits use my GitHub no-reply email. `.gitattributes` keeps line endings consistent across Windows and Mac.
 - **Repo:** https://github.com/whizabz/vantage-health-demo (private).
+
+### Prompt 7: Make the repo self-starting on any machine
+**What I asked:** Make sure Claude Code on the other machine has all the instructions it needs, always runs `git pull` before modifying anything, and that every markdown file is in git.
+- Added **`CLAUDE.md`**, which Claude Code loads automatically: the start-of-session steps (sync, read BRIEF, BUILD-LOG and rationale notes), end-of-chunk commit and push, which files to keep updated, the project layout, preview commands for Windows and Mac, and the non-negotiables.
+- Added a **SessionStart hook** (`.claude/settings.json`) that runs `git pull --ff-only` whenever a session opens. It warns instead of forcing if the pull fails.
+- All markdown files are tracked: CLAUDE.md, BRIEF.md, BUILD-LOG.md and docs/rationale-notes.md.
