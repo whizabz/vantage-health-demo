@@ -84,3 +84,10 @@ A running history of how this case study was built with Claude: the prompts used
 **What I asked:** I asked again what the rationale question meant. Claude explained that the PDF requires two written pieces (a point of view, and a two-week test plan) and that it had asked where they should live.
 - **⚠ Course correction:** Claude recommended a Rationale page inside the prototype. **I chose to keep it separate.** It becomes a standalone slide deck or HTML page at the end.
 - **Result:** Claude removed the Rationale page and its avatar-menu link from the app. It started `docs/rationale-notes.md` as raw material: thesis, a problem → change → why table mapped to the evaluation criteria, accessibility notes, and test-plan ideas. These get added to as the build continues.
+
+### Prompt 6: Put it on GitHub
+**What I asked:** Check the project into a private GitHub repo ("Vantage Health Demo") so I can work on it from my Mac.
+- Git and GitHub CLI weren't installed. With my OK, Claude installed both via winget. I signed in with `gh auth login`.
+- **Decision:** the assignment PDF is left out of the repo (`.gitignore`) because it's marked confidential.
+- Commits use my GitHub no-reply email. `.gitattributes` keeps line endings consistent across Windows and Mac.
+- **Repo:** https://github.com/whizabz/vantage-health-demo (private).
