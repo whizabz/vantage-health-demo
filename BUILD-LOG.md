@@ -533,3 +533,21 @@ A running history of how this case study was built with Claude: the prompts used
 ### Prompt 77: Commit, then next steps
 **What I asked:** Commit what we have and move to the next steps.
 - Committed the Unit commander view and the refinements from Prompts 53–76 as one commit. Not pushed.
+
+### Prompt 78: Rationale and test plan
+**What I asked:** Write both the rationale and the two-week test plan.
+- Built **`docs/rationale.html`**, separate from the prototype, as two US Letter pages. Page 1: point of view, then first look, organization, explainability, drill-down, proof point, one system and accessibility, each with its why, plus assumptions, sample data and what isn't carried over. Page 2: seven tests ordered by risk with task, pass mark and fallback, participants and a two-week schedule.
+- Written in the first person as a draft for me to edit. Pass marks, session length, participant roles and the schedule are Claude's proposals.
+- Checked claims about the current screens against the PDF screenshots. The earlier "numbers disagree (91.7% vs 75.0%)" note was overstated (the second figure is the day-90 forecast) and is corrected in the notes.
+- Both pages measured to fit one sheet in the preview. A PDF was not generated: the headless browser print did not finish.
+
+### Prompt 79: Drop the "Sample members" badge
+**What I asked:** (Selected the badge) Drop this.
+- **⚠ Course correction:** the badge on "My service members" is gone. Claude had added it to mark the invented rows.
+- The rows are still sample data. That is now said only in the card's explain panel and on the rationale page, so it needs saying in the walkthrough.
+
+### Prompt 80: Commit the rationale; test plan is mine
+**What I asked:** Commit the draft, but the test strategy should come from me separately. The rationale makes sense.
+- **⚠ Course correction:** Claude's test-plan page is removed from `docs/rationale.html`, which is now the one-page rationale. I'll write the two-week test plan myself.
+- Committed the rationale and the badge removal (Prompt 79). Not pushed.
+- Next focus: drill-down across the levels. Asked Claude for the options.

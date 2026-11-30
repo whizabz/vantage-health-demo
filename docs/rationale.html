@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vantage Health redesign: rationale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<style>
+  :root {
+    --page: #faf8f2; --surface: #fff; --surface-2: #fbf9f5; --border: #ede8e0; --border-strong: #dcd5c9;
+    --ink: #18181b; --ink-2: #45444a; --ink-3: #66656b; --brand: #ff612b;
+    --critical: #d03b3b; --warning: #e09a00; --good: #0f9d3a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 400 9.4pt/1.44 Inter, system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { width: 8.5in; min-height: 11in; margin: 24px auto; padding: .42in .55in .38in; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; }
+  .brand { display: flex; align-items: center; gap: 7px; font-size: 8.4pt; color: var(--ink-3); }
+  .brand i { width: 11px; height: 11px; border: 2.5px solid var(--brand); border-radius: 50%; }
+  .brand b { color: var(--ink); font-weight: 600; }
+  .brand span:last-child { margin-left: auto; }
+  h1 { margin: 2px 0 0; font-size: 18pt; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; }
+  h2 { margin: 0; font-size: 9.4pt; font-weight: 600; }
+  p { margin: 0; }
+  .lead { font-size: 9.8pt; color: var(--ink-2); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 0; border-top: 1px solid var(--border); }
+  tbody th { font-weight: 600; }
+  .moves th { width: 1.12in; padding-right: 10px; }
+  .moves td { color: var(--ink-2); }
+  .moves td p + p { margin-top: 1px; }
+  .why { color: var(--ink); }
+  .why::before { content: "Why: "; font-weight: 600; }
+  .shape { white-space: nowrap; }
+  .shape i { font-size: 8pt; margin-right: 3px; vertical-align: -.5px; }
+  .ph-triangle { color: var(--good); } .ph-square { color: var(--warning); } .ph-pentagon { color: var(--critical); }
+  .box { margin-top: auto; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; }
+  .box dl { display: grid; grid-template-columns: 1.05in 1fr; gap: 2px 10px; margin: 4px 0 0; }
+  .box dt { font-weight: 600; } .box dd { margin: 0; color: var(--ink-2); }
+  @page { size: letter; margin: 0; }
+  @media print {
+    body { background: none; }
+    .sheet { margin: 0; border: 0; height: 11in; overflow: hidden; break-after: page; }
+    .sheet:last-child { break-after: auto; }
+  }
+  @media screen and (max-width: 860px) {
+    .sheet { width: auto; min-height: 0; margin: 0 0 12px; padding: 24px 16px; border-width: 0 0 1px; }
+    .moves th, .moves td { display: block; width: auto; }
+    .moves td { border-top: 0; padding-top: 0; }
+    .box dl { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+<section class="sheet" aria-labelledby="pov-title">
+  <div class="brand"><i aria-hidden="true"></i><b>Vantage Health</b><span>Readiness intelligence</span><span>Redesign rationale</span></div>
+  <h1 id="pov-title">Answer each persona's question first</h1>
+  <p class="lead">The current dashboard works, but its widgets ask for attention equally: the agency screen opens on four matching tiles, a trend line, a nine-slice pie, a decision table and a floating assistant, with little cue for where to start. Each persona arrives with a question, so each screen answers it, then shows what to do, then the evidence. I redesigned the <b>Agency leader</b> and <b>Unit commander</b> views, changing how data is presented and leaving the model behind it alone.</p>
+
+  <table class="moves">
+    <tbody>
+      <tr><th scope="row">First look</th><td>
+        <p>The agency leader starts at one answer card: 82.3% ready, 7.7 points under target, day 90 with and without the pending decisions, and a button to review them. The other tiles follow. The commander sees 91.7% ready today and, directly under it, 75.0% by day 90 if nothing is approved.</p>
+        <p class="why">Today the two figures sit in separate cards, and the forecast is written as "is at 75.0%". A healthy today shouldn't hide the drop.</p></td></tr>
+      <tr><th scope="row">Organization</th><td>
+        <p>Information sits on the left in question order. Decisions have their own column: a numbered checklist, one open at a time, with gain, owner and no-show rate by Approve and Dismiss. Detail comes on request, through a panel per readiness driver and status counts that filter the member list. A Horizon menu and a Projections checkbox replace the agency slider and toggle.</p>
+        <p class="why">"What should I know?" and "What do I have to do?" stop competing for the same space.</p></td></tr>
+      <tr><th scope="row">Explainability</th><td>
+        <p>One ƒ button, top right of every card, replaces the scattered "i" icons. It opens a short answer; a drawer then runs summary, formula, AI used and data sources, always in that order. Explain mode, which already worked, still shows every short answer at once.</p>
+        <p class="why">One place to look, and the same depth everywhere.</p></td></tr>
+      <tr><th scope="row">Drill-down</th><td>
+        <p>A breadcrumb (Enterprise, component, region, unit) stays in place, with any higher level one click away. The component menu shows readiness, status and gap to target. The persona switch moved to the avatar menu. Component and region pages are placeholders, and a member's record doesn't open yet.</p>
+        <p class="why">Location stays visible, and who you are is kept apart from where you are.</p></td></tr>
+      <tr><th scope="row">Proof point:<br>"What feeds this forecast"</th><td>
+        <p>The pie used six colors for nine slices, so three repeat. It is now ranked bars in one blue, named on each row, with a table view. A future horizon marks today's value and the change. Selecting a row shows why, how many members, where they are and the linked decision.</p>
+        <p class="why">Lengths compare more accurately than angles, and nobody has to match a color to a legend.</p></td></tr>
+      <tr><th scope="row">One system</th><td>
+        <p>Both views share the layout, answer card, explain pattern, status scale and checklist, in one HTML, CSS and JavaScript codebase with shared tokens and one data file.</p>
+        <p class="why">The other three personas can be new arrangements of the same parts. They aren't built.</p></td></tr>
+      <tr><th scope="row">Accessibility</th><td>
+        <p>Status is always color, shape and a word, and more sides means more severe: <span class="shape"><i class="ph-fill ph-triangle" aria-hidden="true"></i>On track,</span> <span class="shape"><i class="ph-fill ph-square" aria-hidden="true"></i>At risk,</span> <span class="shape"><i class="ph-fill ph-pentagon" aria-hidden="true"></i>Critical.</span> Controls work from the keyboard with a visible focus ring, and animation respects reduced motion. Built toward WCAG 2.1 AA and Section 508; not yet audited.</p>
+        <p class="why">The current square, triangle and circle carry no order. This changes a habit, so it needs testing with users.</p></td></tr>
+    </tbody>
+  </table>
+
+  <div class="box">
+    <h2>What to know before judging the numbers</h2>
+    <dl>
+      <dt>Assumed</dt><dd>Critical below 85% readiness; the 90% target applies to the unit; the reason behind each member status; what the bundling settings mean; how partial approvals add up.</dd>
+      <dt>Sample data</dt><dd>The member list is invented apart from SSG Ortiz's record, including what AI-guided action changes.</dd>
+      <dt>Not carried over</dt><dd>"If ignored, by", the "All AI guidance taken" line, the "Included" checkbox, the guided tour and the Ask AI panel. The unit view has no time control: the source gives only today and day 90.</dd>
+    </dl>
+  </div>
+</section>
+</main>
+
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Rationale notes (raw material)
 
-These are working notes for the standalone rationale and test-plan piece (slides or an HTML page, built at the end). They are not the final text. Add to them as each part is built. Every entry pairs **what changed** with **why**, tied back to the brief's evaluation criteria.
+These are working notes behind the standalone rationale, **[rationale.html](rationale.html)** (one US Letter page). They are not the final text. The user writes the two-week test plan separately; the ideas in section 4 are raw material only. Add to them as each part is built. Every entry pairs **what changed** with **why**, tied back to the brief's evaluation criteria.
 
 Evaluation criteria (PDF p.10):
 1. Clear hierarchy: does a first-time user know where to look first?
@@ -36,7 +36,7 @@ Evaluation criteria (PDF p.10):
 | *(Found by me)* Three different time controls (View slider, "If ignored by", capacity chart chips) | One global **Horizon** dropdown beside the page title, above the forecast (a segmented control, a place in the context bar and the reference's slider were tried; five fixed points didn't justify the width). The "AI-guided action" toggle became a **Projections** checkbox, off by default, named like "Explain mode" with no verb. Off shows only the current path; on adds the "If decisions approved" line across all 120 days, and the readiness bar and member counts use it at a future horizon. It never moves Horizon. The selected day is a dotted vertical line. (Tried and dropped: a two-option control, a dashed-to-solid line, an automatic jump to Day 90, and a shaded block for the day) | Each control does one thing. Ticking it has a visible result in the chart, which starts with one line to read; the day-90 outlook keeps the comparison in view; a thin marker doesn't cover the data | 1, 4, 5 |
 | *(My call)* The Ask AI icon sat in its own box, and Approve outweighed Dismiss | Ask AI is a bare icon; Approve and Dismiss are equal width, each with an icon | Less chrome in the bar. Saying no is as easy as saying yes, so the layout doesn't push the AI's recommendation | 1, 3, 5 |
 | *(Found by me)* Pie chart: 9 slices on a "6-color palette," so colors repeat (Dental and Behavioral both purple, and others) | **Proof point:** ranked horizontal bars in one hue. Names are on the rows. A "today" tick and a delta column at future horizons. Click a row for a detail panel (members, why, regional concentration, linked decision). A table view is included | People rank bar lengths far more accurately than angles. A single hue removes the color-matching task entirely. The detail panel connects the "why" to the decision | 1, 3, 4 |
-| *(Found by me)* Numbers disagree across screenshots (91.7% vs 75.0%; 3 Red vs "4 members MRC 3/4"); typo "the the" | One consistent dataset | Conflicting numbers in a readiness tool erode trust faster than clutter does | 5 |
+| *(Found by me)* The unit screen shows 91.7% ready in one card and says the battalion "is at 75.0%" in the next (corrected: the second is the day-90 forecast, so the figures don't conflict, but the wording reads that way) | The two sit together, labelled today and day 90 | A forecast that reads as current erodes trust. **Don't present the earlier "numbers disagree" claim** | 1, 5 |
 | *(Found by me)* The queue claimed a ranking it didn't follow | Decisions are ordered by readiness gained per dollar, and each row shows the value. The red "Critical" flag still marks urgency | A ranking the reader can verify earns trust | 1, 3 |
 | *(Found by me)* Explain content didn't reproduce the numbers | Impact is defined as the difference between two forecasts, with a worked total (85.0 + 7.4 = 92.4) | Explainability only works if the arithmetic holds | 3, 5 |
 | *(Found by me)* Dismissing a decision left the forecast unchanged | The forecast, hero sentence and driver counts follow what is approved, pending or dismissed. Prototype method: lift split in proportion to impact (a real build would re-run the model) | The leader sees the consequence of saying no | 1, 5 |
@@ -108,12 +108,13 @@ Evaluation criteria (PDF p.10):
 Participants: 5–6 per persona, remote and moderated. Include at least 1 participant with a color-vision deficiency and 1 screen-reader user.
 
 ## 5. Open items to add as the build continues
+- **Not checked against the PDF screenshots:** the "queue claimed a ranking it didn't follow", "explain content didn't reproduce the numbers" and "the the" typo rows above. They are left out of rationale.html; verify before saying them aloud.
 - **Confirm the 85% critical threshold.** It is our assumption; the PDF gives only the 90% target.
 - **Test with users:** does "At risk" read correctly as a decision priority (the original says "High")?
 - **Confirm what each bundling setting does,** and get figures for Conservative and Aggressive.
 - **Original items not yet in the prototype:** "If ignored by" at the level of each decision, the "All AI guidance taken" forecast line, the "In readiness trend: Included" checkbox, and "Take a guided tour". Add them or explain why not.
 - Ask AI chat panel: the icon is in place; the panel is not built.
-- **Unit commander data gaps** (say so in the walkthrough): no day 30, 60 or 120 values; the third decision is cut off in the source; "Impact if approved vs. not, by service" is collapsed there, so only its three totals exist and no per-service breakdown is shown; **the member rows are invented sample data** (only SSG Ortiz's record is from the source), including what "AI-guided action" changes; "3 bundled service requests" against two visible decisions. Confirm the 90% unit target and how partial approvals add up.
+- **Unit commander data gaps** (say so in the walkthrough, since the member card carries no sample-data badge): no day 30, 60 or 120 values; the third decision is cut off in the source; "Impact if approved vs. not, by service" is collapsed there, so only its three totals exist and no per-service breakdown is shown; **the member rows are invented sample data** (only SSG Ortiz's record is from the source), including what "AI-guided action" changes; "3 bundled service requests" against two visible decisions. Confirm the 90% unit target and how partial approvals add up.
 - Tile row proof point.
 - Roster table proof point.
 - Service member (stretch): mobile and desktop.

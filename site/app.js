@@ -923,7 +923,7 @@
       </div>`;
     return `
     <article class="card members-card" data-ai="true" aria-labelledby="unit-members-title">
-      ${cardHead("unitMembers", "unit-members-title", "My service members", `${pct(u.readyToday)} medically ready today. ${u.sample}-member sample of ${u.members}.`, ' <span class="badge">Sample members</span>', tools)}
+      ${cardHead("unitMembers", "unit-members-title", "My service members", `${pct(u.readyToday)} medically ready today. ${u.sample}-member sample of ${u.members}.`, "", tools)}
       <div class="card-body members-body">
         <div class="counts" role="group" aria-label="Filter by indicator status">
           ${count("all", "<span>All service members</span>", u.sample, "Show everyone in the sample")}

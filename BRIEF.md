@@ -52,7 +52,7 @@ The source of truth for any session or model that continues this work. Assignmen
 - Same skeleton and components as the Agency leader view: Unit readiness and Impact by day 90, then My service members and No-show forecast. The right column holds the battalion's Decision queue with What to watch below it, and scrolls with the page (the Agency leader queue stays pinned). What to watch is as tall as its items; only when it would run past the last card on the left (No-show forecast) does it stop level with that card and scroll inside. Narrow screens stack the queue, then What to watch, after the first two cards.
 - No Horizon or Projections: the source screen gives today and day 90 only. The context bar shows Explain mode and Ask AI.
 - Data comes from the case-study screen (in `data.js`, `unit`). Missing and not to be invented: day 30, 60 and 120 values and the third decision.
-- **Member rows are sample data**, invented at the user's request (only SSG Ortiz's record comes from the source). They must keep agreeing with the screen's totals, and the card keeps its "Sample members" badge.
+- **Member rows are sample data**, invented at the user's request (only SSG Ortiz's record comes from the source). They must keep agreeing with the screen's totals. The card has no "Sample members" badge (removed at the user's request); the member explain panel and the rationale page say the rows are sample data.
 - The member list scrolls inside its card, five rows in view under a pinned header.
 - "AI-guided action" sits on the day-90 result's row, right-aligned with the table; its note sits beside it, or under it on narrower cards.
 - Search and "New service request" sit on the member card's title row beside the ƒ button, dropping below the title when the card is narrow.
@@ -62,4 +62,4 @@ The source of truth for any session or model that continues this work. Assignmen
 
 ## Output
 - The prototype lives in `site/` (index.html, styles.css, data.js, app.js). It's a project folder for GitHub Pages. Preview locally with `serve.ps1`.
-- **The rationale and test plan are NOT in the prototype.** They will be a separate standalone piece (slides or an HTML page) built at the end. Collect raw material in `docs/rationale-notes.md`, and add an entry there for every design decision as it's made.
+- **The rationale and test plan are NOT in the prototype.** They will be a separate standalone piece (slides or an HTML page) built at the end. Collect raw material in `docs/rationale-notes.md`, and add an entry there for every design decision as it's made. **`docs/rationale.html`** is the rationale, one US Letter page (print from a browser to get a PDF). Update it when the prototype changes something it states. **The user writes the two-week test plan separately**; don't draft or add it unless asked.
