@@ -15,19 +15,39 @@
     guided: false, // Unit commander: AI-guided action on the member list
     memberSearch: "",
     memberColor: "all", // "all" | "critical" | "warning" | "good"
-    menu: null, // "avatar" | "drill" | "horizon" | "bundle"
+    menu: null, // "avatar" | "level-1" to "level-4" | "horizon" | "bundle"
     sheet: null, // explain key
     modal: false, // expanded view of the selected data group
     openDecision: null, // expanded checklist step: an id, null for the top pending one, "none" for all closed
     focus: null, // explain key of the lifted card
-    page: "dashboard", // "dashboard" | "rationale" | "stub"
-    scope: ["enterprise"],
+    scope: ["enterprise"], // where you are: enterprise, component, region, unit, member
+    cameFrom: null, // after going up, the row you came from is marked
+    recordOpen: false, // the extract fields on a member record
   };
 
   /* ---------------- helpers ---------------- */
   const fmt = (n) => n.toLocaleString("en-US");
   const pct = (n, d = 1) => `${n.toFixed(d)}%`;
   const persona = () => D.personas.find((p) => p.id === state.persona);
+  /* The page follows the level you're on; the persona only sets where you start. */
+  const depth = () => state.scope.length;
+  const here = () => state.scope[state.scope.length - 1];
+  const isPlaceholder = (id) => Boolean(D.scopeNodes[id]?.placeholder); // an example, not built
+  // The battalion, with or without a member record over it.
+  const atUnit = () => depth() >= 4 && !isPlaceholder(here());
+  const childIds = (id) => D.children[id] || [];
+  /* Readiness and member count for a level, or null where the case study gives none. */
+  const readinessOf = (id) =>
+    id === "enterprise" ? D.enterprise.readiness.current[0]
+    : id === "1-901" ? D.unit.readyToday
+    : D.components.find((c) => c.id === id)?.readiness ?? null;
+  const membersOf = (id) =>
+    id === "enterprise" ? D.enterprise.members
+    : id === "1-901" ? D.unit.members
+    : D.components.find((c) => c.id === id)?.members ?? null;
+  /* The closest level above `index` that has a readiness figure. */
+  const figureAbove = (index) =>
+    state.scope.slice(0, index).reverse().find((id) => readinessOf(id) !== null);
   const hz = () => D.horizons[state.horizon];
   const readinessAt = (i, scen = state.scenario) => series(scen)[i];
   const nonReadyAt = (i) => Math.round(D.enterprise.members * (1 - readinessAt(i) / 100));
@@ -84,8 +104,10 @@
   /* ---------------- decisions + projection ---------------- */
   const perMillion = (d) => d.impact / d.costM;
   const rankedDecisions = () => [...D.decisions].sort((a, b) => perMillion(b) - perMillion(a));
-  /* The queue for whoever is signed in. The battalion's arrives most urgent first. */
-  const queueList = () => (state.persona === "unit" ? D.unit.decisions : rankedDecisions());
+  /* The enterprise decisions that fall within the level you're on. */
+  const scopedDecisions = () => rankedDecisions().filter((d) => depth() === 1 || d.covers.includes(here()));
+  /* The queue for this level. The battalion's arrives most urgent first. */
+  const queueList = () => (atUnit() ? D.unit.decisions : scopedDecisions());
 
   /* Battalion day-90 readiness with the given decisions approved: each adds its expected gain,
      never passing the fully approved forecast. */
@@ -151,51 +173,61 @@
   const checkOption = (action, checked, label, title) =>
     `<button class="check" role="checkbox" aria-checked="${checked}" data-action="${action}" title="${title}"><span class="check-box" aria-hidden="true"><i class="ph-bold ph-check"></i></span>${label}</button>`;
 
+  /* The path is a row of dropdowns, one per level, indexed by its place in `state.scope`. Each
+     keeps its level label; until something is picked it reads "All …", which is also the way back
+     to the level above. A dropdown appears once the level before it has been picked. */
+  const LEVELS = [
+    null,
+    { name: "Component", all: "All components", plural: "Components" },
+    { name: "Region", all: "All regions", plural: "Regions" },
+    { name: "Unit", all: "All units", plural: "Units" },
+    { name: "Service member", all: "All members", plural: "Members" },
+  ];
+
+  function levelSelect(i) {
+    const { name, all } = LEVELS[i];
+    const id = state.scope[i];
+    const value = id ? D.scopeNodes[id].label : all;
+    const open = state.menu === `level-${i}`;
+    const current = i === depth() - 1; // the level the page is showing
+    // The chevron says each level sits inside the one before it.
+    return `
+    <li class="level-select">
+      ${i > 1 ? '<i class="ph ph-caret-right level-chevron" aria-hidden="true"></i>' : ""}
+      <div class="level-box">
+        <button class="btn btn-outline" data-action="menu" data-menu="level-${i}" aria-haspopup="menu" aria-expanded="${open}" ${current ? 'aria-current="page"' : ""}>
+          <span><small>${name}<span class="sr-only">:</span></small><span class="level-value">${value}</span></span>
+          <i class="ph ph-caret-down" aria-hidden="true"></i>
+        </button>
+        ${open ? levelMenu(i) : ""}
+      </div>
+    </li>`;
+  }
+
   /* Order: what you're looking at (Projections), then help (Explain mode, Ask AI), separated
      by space alone. Horizon sits by the page title. Ask AI will open a chat panel on
      the right that pushes the page left; the panel isn't built yet. */
   function contextBar() {
-    const crumbs = state.scope
-      .map((id, i) => {
-        const n = D.scopeNodes[id];
-        const last = i === state.scope.length - 1;
-        return `${i ? '<i class="ph ph-caret-right sep" aria-hidden="true"></i>' : ""}
-          <button data-action="crumb" data-index="${i}" ${last ? 'aria-current="page"' : ""}>
-            ${i === 0 ? '<i class="ph ph-globe-hemisphere-west" aria-hidden="true"></i>' : ""}${n.label}
-          </button>`;
-      })
-      .join("");
-    const canDrill = state.scope.length === 1;
-    // Placeholder pages have nothing for these controls to change. The battalion screen has
-    // figures for today and day 90 only, so it gets no Projections.
-    const placeholder = state.page === "stub";
-    const projections = state.persona === "agency";
+    const placeholder = isPlaceholder(here());
+    // Nothing sits under an example level, so it offers no further dropdown.
+    const slots = placeholder ? depth() - 1 : Math.min(depth(), LEVELS.length - 1);
     return `
     <div class="context-bar">
       <nav class="breadcrumb" aria-label="Scope">
-        ${crumbs}
-        ${
-          canDrill
-            ? `<i class="ph ph-caret-right sep" aria-hidden="true"></i>
-              <span style="position:relative">
-                <button data-action="menu" data-menu="drill" aria-haspopup="menu" aria-expanded="${state.menu === "drill"}">
-                  Drill into component<i class="ph ph-caret-down" aria-hidden="true"></i>
-                </button>
-                ${state.menu === "drill" ? drillMenu() : ""}
-              </span>`
-            : ""
-        }
+        <ol>${Array.from({ length: slots }, (_, k) => levelSelect(k + 1)).join("")}</ol>
       </nav>
       <div class="context-end">
-      ${!placeholder && projections ? checkOption("scenario", state.scenario === "decisions", "Projections", "Add the forecast with the decisions you haven't dismissed") : ""}
+      ${depth() === 1 ? checkOption("scenario", state.scenario === "decisions", "Projections", "Add the forecast with the decisions you haven't dismissed") : ""}
       ${placeholder ? "" : checkOption("toggle-explain", state.explain, "Explain mode", "Show how every number is calculated")}
         <button class="btn btn-ghost btn-icon ask-ai" aria-label="Ask AI" title="Ask AI"><i class="ph ph-sparkle" aria-hidden="true"></i></button>
       </div>
     </div>`;
   }
 
-  /* A component's value with its shape, then the status word and the gap that explains it. */
-  function componentFigure(readiness) {
+  /* A level's value with its shape, then the status word and the gap that explains it. */
+  function levelFigure(id) {
+    const readiness = readinessOf(id);
+    if (readiness === null) return `<span class="menu-figure"><span class="muted">${isPlaceholder(id) ? "Not built" : "No readiness figure"}</span></span>`;
     const kind = level(readiness);
     const gap = readiness - D.enterprise.target;
     return `<span class="menu-figure">
@@ -204,20 +236,46 @@
     </span>`;
   }
 
-  function drillMenu() {
+  /* What sits under a level, lowest readiness first; levels with no figure go last. */
+  const below = (id) =>
+    [...childIds(id)].sort((a, b) => (readinessOf(a) ?? Infinity) - (readinessOf(b) ?? Infinity));
+  const membersLine = (id) =>
+    isPlaceholder(id) ? `Example ${D.scopeNodes[id].level.toLowerCase()}`
+    : membersOf(id) === null ? "Member count not given"
+    : `${fmt(membersOf(id))} members`;
+  const anyFigure = (ids) => ids.some((id) => readinessOf(id) !== null);
+
+  /* "All …" first, then what the level above lists. */
+  function levelMenu(i) {
+    const { all, plural } = LEVELS[i];
+    const parent = state.scope[i - 1];
+    const chosen = state.scope[i] || "all";
+    const member = i === LEVELS.length - 1;
+    const item = (id, body, figure = "") => `
+      <button class="menu-item" role="menuitemradio" aria-checked="${id === chosen}" data-action="pick" data-index="${i}" data-id="${id}">
+        <span>${body}</span>${figure}
+        <i class="ph-bold ph-check check ${id === chosen ? "" : "is-blank"}" aria-hidden="true"></i>
+      </button>`;
+    // A member is named with today's MRC and 90-day risk; other levels with size and readiness.
+    const option = (id) => {
+      const row = member && D.unit.roster.find((m) => m.record === id);
+      return item(
+        id,
+        `<strong>${D.scopeNodes[id].label}</strong><small>${row ? `MRC ${row.mrc} today · ${row.risk}% 90-day risk` : membersLine(id)}</small>`,
+        member ? "" : levelFigure(id)
+      );
+    };
+    const options = below(parent);
+    const footer = member
+      ? "Only SSG Ortiz's record opens in this demo"
+      : anyFigure(options) ? `Target ${D.enterprise.target}% · Critical under ${CRITICAL_BELOW}%` : "";
     return `
-    <div class="menu" role="menu" aria-describedby="drill-rule" style="left:0; top:34px">
-      <div class="menu-label">Components (lowest readiness first)</div>
-      ${[...D.components]
-        .sort((a, b) => a.readiness - b.readiness)
-        .map(
-          (c) => `<button class="menu-item" role="menuitem" data-action="drill" data-id="${c.id}">
-            <span><strong>${c.label}</strong><small>${fmt(c.members)} members</small></span>
-            ${componentFigure(c.readiness)}
-          </button>`
-        )
-        .join("")}
-      <div class="menu-footer" id="drill-rule">Target ${D.enterprise.target}% · Critical under ${CRITICAL_BELOW}%</div>
+    <div class="menu" role="menu" aria-label="${plural}" style="left:0; top:calc(100% + 6px)">
+      ${item("all", `<strong>${all}</strong>`)}
+      <div class="menu-sep" role="separator"></div>
+      ${anyFigure(options) && !member ? `<div class="menu-label">Lowest readiness first</div>` : ""}
+      ${options.map(option).join("")}
+      ${footer ? `<div class="menu-footer">${footer}</div>` : ""}
     </div>`;
   }
 
@@ -264,20 +322,21 @@
       <section aria-label="Other enterprise signals" class="tiles">
         ${D.tiles.map((t) => explainable(t.id, tile(t))).join("")}
       </section>`;
+    const components = explainable("below", belowCard());
     return `
     <div class="page ${rail ? "has-rail" : ""}">
       <div class="page-head">
         <div>
-          <h1>Force readiness</h1>
-          <p>All components · ${fmt(D.enterprise.members)} service members · Data as of ${D.asOf}</p>
+          <h1 id="page-title" tabindex="-1">Force readiness</h1>
+          <p>Enterprise · All components · ${fmt(D.enterprise.members)} service members · Data as of ${D.asOf}</p>
         </div>
         ${horizonSelect()}
       </div>
       ${
         rail
-          ? `<div class="page-main">${signals}${explainable("drivers", driversCard())}</div>
+          ? `<div class="page-main">${signals}${components}${explainable("drivers", driversCard())}</div>
              <div class="action-rail">${queue}</div>`
-          : `${signals}${queue}${explainable("drivers", driversCard())}`
+          : `${signals}${queue}${components}${explainable("drivers", driversCard())}`
       }
     </div>`;
   }
@@ -453,7 +512,7 @@
 
   /* What a step says about itself. Each persona's decisions carry different figures. */
   function decisionFigures(d) {
-    if (state.persona === "unit") {
+    if (atUnit()) {
       return {
         worth: `<span class="num"><b>+${d.expected.toFixed(1)} pts</b> expected by day 90</span>`,
         stats: [["expected", `+${d.expected.toFixed(1)} pts`], ["ideal", `+${d.ideal.toFixed(1)} pts`], ["no-show", `${d.noShow}%`]],
@@ -465,7 +524,8 @@
     const driver = D.drivers.find((x) => x.id === d.driver);
     return {
       worth: `<span class="num"><b>+${d.impact.toFixed(1)} pts</b> by day 90</span><span class="num"><b>$${d.costM.toFixed(1)}M</b> est. cost</span>`,
-      stats: [["by day 90", `+${d.impact.toFixed(1)} pts`], ["est. cost", `$${d.costM.toFixed(1)}M`], ["pts per $1M", perMillion(d).toFixed(1)]],
+      // Below the enterprise, say whose readiness the gain applies to.
+      stats: [[depth() === 1 ? "by day 90" : "joint force, day 90", `+${d.impact.toFixed(1)} pts`], ["est. cost", `$${d.costM.toFixed(1)}M`], ["pts per $1M", perMillion(d).toFixed(1)]],
       facts: [["Scope", d.scope], ["Owner", d.owner], ["Members", `${fmt(d.members)} · ${d.noShow}% forecast no-show`], ["Driver", driver.name]],
       drafted: `AI-drafted · ${d.confidence} confidence`,
       result: `+${d.impact.toFixed(1)} pts · $${d.costM.toFixed(1)}M`,
@@ -721,6 +781,156 @@
     </div>`;
   }
 
+  /* ---------------- Levels below the enterprise ---------------- */
+  /* One shape at every level: the headline figure, what sits below it, and the decisions. */
+  const meterToday = (value) => {
+    const lo = 70, hi = 100, target = D.enterprise.target;
+    const x = (v) => ((v - lo) / (hi - lo)) * 100;
+    return `
+    <div>
+      <div class="meter" role="img" aria-label="Today ${pct(value)}, target ${target}%">
+        <div class="meter-fill is-${level(value)}" style="width:${x(value)}%"></div>
+        <div class="meter-target" style="left:${x(target)}%"></div>
+      </div>
+      <div class="meter-scale"><span>${lo}%</span><span class="meter-target-label" style="left:${x(target)}%">Target ${target}%</span><span>${hi}%</span></div>
+    </div>`;
+  };
+
+  /* "10.6 pts above Army National Guard (81.1%)": the figure you clicked, set against its parent. */
+  function comparedAbove(id, index) {
+    const up = figureAbove(index);
+    if (!up) return "";
+    const gap = readinessOf(id) - readinessOf(up);
+    const name = up === "enterprise" ? "the joint force" : D.scopeNodes[up].label;
+    return `${Math.abs(gap).toFixed(1)} pts ${gap < 0 ? "below" : "above"} ${name} (${pct(readinessOf(up))})`;
+  }
+
+  const reviewButton = (list) => {
+    const pending = list.filter((d) => state.decisions[d.id] === "pending").length;
+    if (!list.length) return "";
+    return `<button class="btn btn-primary hero-cta" data-action="goto" data-target="decisions"><i class="ph ph-list-checks" aria-hidden="true"></i>${pending ? `Review ${pending} decision${pending === 1 ? "" : "s"}` : "View decisions"}</button>`;
+  };
+
+  function levelHero() {
+    const id = here(), name = D.scopeNodes[id].label;
+    const value = readinessOf(id);
+    const up = figureAbove(depth() - 1);
+    const gap = value === null ? 0 : value - D.enterprise.target;
+    const body =
+      value === null
+        ? `<p class="hero-missing">No readiness figure</p>
+           <p class="level-note">This demo has no readiness or member count for ${name}.</p>
+           <section class="outlook" aria-labelledby="above-title">
+             <h3 class="eyebrow" id="above-title">Nearest level above with a figure</h3>
+             <p class="hero-warning">${status(level(readinessOf(up)), `<span class="num">${pct(readinessOf(up))}</span>`)}<span class="muted">${D.scopeNodes[up].label}, ${STATUS[level(readinessOf(up))].label.toLowerCase()}</span></p>
+           </section>`
+        : `<div class="hero-primary">
+             <span class="hero-value num">${pct(value)}</span>
+             <div class="hero-context">
+               ${status(level(value), `${Math.abs(gap).toFixed(1)} pts ${gap < 0 ? "below" : "above"} target`)}
+               <span class="muted">${comparedAbove(id, depth() - 1)}</span>
+             </div>
+           </div>
+           ${meterToday(value)}
+           <p class="level-note">This demo has no forecast or other signals for this component, so none are shown.</p>`;
+    return `
+    <article class="card hero" aria-labelledby="level-title">
+      ${cardHead("level", "level-title", `${name} readiness`, "Medically ready today (MRC 1–2)")}
+      <div class="card-body hero-body">
+        ${body}
+        ${reviewButton(scopedDecisions())}
+      </div>
+    </article>`;
+  }
+
+  function belowCard() {
+    const id = here();
+    const { plural } = LEVELS[depth()];
+    const rows = below(id);
+    const row = (child) => {
+      const from = state.cameFrom === child;
+      return `<li>
+        <button class="level-row ${from ? "is-from" : ""}" data-action="drill" data-id="${child}" data-row="${child}">
+          <span class="level-name"><strong>${D.scopeNodes[child].label}</strong>
+            <small>${membersLine(child)}${child === "1-901" ? ` · readiness from a ${D.unit.sample}-member sample` : ""}</small>
+            ${from ? '<span class="from-mark">Last opened</span>' : ""}
+          </span>
+          ${levelFigure(child)}
+          <i class="ph ph-caret-right" aria-hidden="true"></i>
+        </button>
+      </li>`;
+    };
+    return `
+    <article class="card" aria-labelledby="below-title">
+      ${cardHead("below", "below-title", plural, `${anyFigure(rows) ? "Lowest readiness first. " : ""}Open one to go a level down.`)}
+      <ul class="level-rows">${rows.map(row).join("")}</ul>
+    </article>`;
+  }
+
+  function scopedDecisionCard() {
+    const list = scopedDecisions();
+    const pending = list.filter((d) => state.decisions[d.id] === "pending");
+    const done = list.length - pending.length;
+    const subtitle = !list.length
+      ? "Decisions that cover this level"
+      : pending.length ? "Gains are to joint force readiness. Ranked by gain per dollar." : "Nothing waiting on you.";
+    return `
+    <article class="card queue" id="decisions" data-ai="true" aria-labelledby="dq-title">
+      ${cardHead("scoped", "dq-title", "Decision queue", subtitle, ` <span class="badge badge-brand">${pending.length} pending</span>`)}
+      ${
+        list.length
+          ? `<div class="queue-progress">
+              <span class="queue-track" aria-hidden="true"><span style="width:${(done / list.length) * 100}%"></span></span>
+              <span class="num">${done} of ${list.length} decided</span>
+            </div>
+            <ol class="decision-list">${list.map(decisionItem).join("")}</ol>`
+          : `<p class="queue-empty">No decision covers the ${D.scopeNodes[here()].label}.</p>`
+      }
+    </article>`;
+  }
+
+  function levelView() {
+    const rail = wide.matches;
+    const id = here(), node = D.scopeNodes[id];
+    const hero = explainable("level", levelHero());
+    const queue = explainable("scoped", scopedDecisionCard());
+    const list = explainable("below", belowCard());
+    const path = state.scope.slice(1, -1).map((s) => D.scopeNodes[s].label);
+    return `
+    <div class="page ${rail ? "has-rail" : ""}">
+      <div class="page-head">
+        <div>
+          <h1 id="page-title" tabindex="-1">${node.label}</h1>
+          <p>${[node.level, ...path, membersLine(id), `Data as of ${D.asOf}`].join(" · ")}</p>
+        </div>
+      </div>
+      ${
+        rail
+          ? `<div class="page-main">${hero}${list}</div><div class="action-rail">${queue}</div>`
+          : `${hero}${queue}${list}`
+      }
+    </div>`;
+  }
+
+  /* An example level: its place in the path, and a note that it isn't built. */
+  function placeholderView() {
+    const node = D.scopeNodes[here()];
+    const path = state.scope.slice(1, -1).map((s) => D.scopeNodes[s].label);
+    return `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1 id="page-title" tabindex="-1">${node.label}</h1>
+          <p>${[`Example ${node.level.toLowerCase()}`, ...path].join(" · ")}</p>
+        </div>
+      </div>
+      <article class="card placeholder" aria-labelledby="placeholder-title">
+        <i class="ph ph-barricade" aria-hidden="true"></i>
+        <h2 id="placeholder-title">Not built as part of this demo</h2>
+      </article>
+    </div>`;
+  }
+
   /* ---------------- Unit commander ---------------- */
   /* The card heading shared by the battalion's cards. */
   const cardHead = (key, id, title, subtitle, badge = "", tools = "") => `
@@ -739,9 +949,6 @@
     const u = D.unit;
     const target = D.enterprise.target;
     const gap = u.readyToday - target;
-    const pending = u.decisions.filter((d) => state.decisions[d.id] === "pending").length;
-    const lo = 70, hi = 100;
-    const x = (v) => ((v - lo) / (hi - lo)) * 100;
     return `
     <article class="card hero" aria-labelledby="unit-hero-title">
       ${cardHead("unitReadiness", "unit-hero-title", "Unit readiness", "Medically ready today (MRC 1–2)")}
@@ -751,20 +958,15 @@
           <div class="hero-context">
             ${status(level(u.readyToday), `${Math.abs(gap).toFixed(1)} pts ${gap < 0 ? "below" : "above"} target`)}
             <span class="muted">${u.sample}-member sample of ${u.members}</span>
+            <span class="muted">${comparedAbove("1-901", 3)}</span>
           </div>
         </div>
-        <div>
-          <div class="meter" role="img" aria-label="Today ${pct(u.readyToday)}, target ${target}%">
-            <div class="meter-fill is-${level(u.readyToday)}" style="width:${x(u.readyToday)}%"></div>
-            <div class="meter-target" style="left:${x(target)}%"></div>
-          </div>
-          <div class="meter-scale"><span>${lo}%</span><span class="meter-target-label" style="left:${x(target)}%">Target ${target}%</span><span>${hi}%</span></div>
-        </div>
+        ${meterToday(u.readyToday)}
         <section class="outlook" aria-labelledby="unit-outlook-title">
           <h3 class="eyebrow" id="unit-outlook-title">If nothing is approved</h3>
           <p class="hero-warning">${status(level(u.day90.none), `<span class="num">${pct(u.day90.none)}</span> by day 90`)}<span class="muted">${STATUS[level(u.day90.none)].label}, ${(target - u.day90.none).toFixed(1)} pts below target</span></p>
         </section>
-        <button class="btn btn-primary hero-cta" data-action="goto" data-target="decisions"><i class="ph ph-list-checks" aria-hidden="true"></i>${pending ? `Review ${pending} decision${pending === 1 ? "" : "s"}` : "View decisions"}</button>
+        ${reviewButton(u.decisions)}
       </div>
     </article>`;
   }
@@ -847,6 +1049,7 @@
                 <h3>${w.title}</h3>
                 <p>${w.detail}</p>
                 <p class="watch-why"><b>Why:</b> ${w.why}</p>
+                ${w.record ? `<button class="watch-open" data-action="open-member" data-id="${w.record}" data-key="watch">Open record<i class="ph ph-arrow-right" aria-hidden="true"></i></button>` : ""}
               </div>
             </li>`
           )
@@ -878,8 +1081,15 @@
       const next = (state.guided && m.guided) || m;
       const was = next.mrc90 !== m.mrc90 ? `<small>was MRC ${m.mrc90}</small>` : "";
       const wasRisk = next.risk !== m.risk ? `<small>was ${m.risk}%</small>` : "";
-      return `<tr>
-        <th scope="row"><span>${m.rank} ${m.name}</span><small>******${m.id} · ${m.subunit}</small></th>
+      const name = `<span>${m.rank} ${m.name}</span>`;
+      const open = m.record && here() === m.record;
+      const from = m.record && state.cameFrom === m.record;
+      return `<tr class="${open ? "is-open" : from ? "is-from" : ""}">
+        <th scope="row">${
+          m.record
+            ? `<button class="member-link" data-action="open-member" data-id="${m.record}" data-key="roster" aria-expanded="${Boolean(open)}">${name}<i class="ph ph-caret-right" aria-hidden="true"></i></button>`
+            : name
+        }<small>******${m.id} · ${m.subunit}</small>${from ? '<small class="from-mark">Last opened</small>' : ""}</th>
         <td>${status(m.color)}<small>MRC ${m.mrc} · ${why(m.color)}</small></td>
         <td class="roster-items">${m.items || '<span class="muted">Nothing due</span>'}</td>
         <td>${status(isReady(next.mrc90) ? "good" : "critical", `MRC ${next.mrc90}<span class="sr-only">, ${isReady(next.mrc90) ? "ready" : "not ready"}</span>`)}${was}</td>
@@ -897,7 +1107,7 @@
           <tbody>${found.map(row).join("")}</tbody>
         </table>
       </div>
-      <p class="roster-foot num" role="status">${found.length} member${found.length === 1 ? "" : "s"}${found.length > ROSTER_VISIBLE ? ". Scroll the list to see all." : ""}</p>`;
+      <p class="roster-foot num" role="status">${found.length} member${found.length === 1 ? "" : "s"}${found.length > ROSTER_VISIBLE ? ". Scroll the list to see all." : ""}${found.some((m) => m.record) ? " Only SSG Ortiz's record opens." : ""}</p>`;
   }
 
   /* Rows differ in height as text wraps, so the list is measured to end exactly after the fifth. */
@@ -963,9 +1173,74 @@
     </article>`;
   }
 
+  /* ---------------- Member record ---------------- */
+  /* The deepest level opens beside the battalion, so the list you came from stays in view. */
+  function memberCard(id) {
+    const r = D.records[id];
+    const row = D.unit.roster.find((m) => m.record === id);
+    const next = (state.guided && row.guided) || row;
+    const ready = isReady(next.mrc90);
+    const count = (kind) => r.indicators.filter((i) => i.status === kind).length;
+    const due = (i) =>
+      i.due ? (/^\d/.test(i.due) ? `Due ${i.due}` : i.due) : i.status === "none" ? "" : "Due date not shown";
+    const indicator = (i) => `<li>
+      <span><strong>${i.name}</strong><small>${i.fields}</small></span>
+      <span class="indicator-state">
+        ${i.status === "none" ? '<span class="status"><i class="ph ph-minus-circle" aria-hidden="true"></i>Not due</span>' : status(i.status)}
+        <small class="num">${due(i)}</small>
+      </span>
+    </li>`;
+    return `
+    <article class="card member-card" data-ai="true" aria-labelledby="member-title">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="member-title">${r.name}</h2>
+          <p class="card-subtitle">${r.detail}</p>
+        </div>
+        <div class="card-actions">
+          ${explainBtn("record")}
+          <button class="btn btn-ghost btn-icon" data-action="close-member" aria-label="Close record" title="Close record"><i class="ph ph-x" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="member-scroll" tabindex="0" role="region" aria-label="Record details">
+        <section>
+          <h3>${r.headline}</h3>
+          <dl class="member-facts">
+            <div><dt>Today</dt><dd>${status("good", `MRC ${row.mrc}`)}<small>Fully ready</small></dd></div>
+            <div><dt>90-day risk of MRC 3 or 4</dt><dd><span class="member-risk num">${next.risk}%</span><small>${next.risk === row.risk ? "" : `was ${row.risk}%`}</small></dd></div>
+            <div><dt>At day 90</dt><dd>${status(ready ? "good" : "critical", `MRC ${next.mrc90}`)}<small>${ready ? "Ready" : "Not ready"}</small></dd></div>
+          </dl>
+          <dl class="member-request"><dt>Service request</dt><dd>${next.request}</dd></dl>
+          ${checkOption("guided", state.guided, "AI-guided action", D.unit.guidedNote)}
+          <p class="member-note">${D.unit.guidedNote}${state.guided ? " The figures with it on are sample data." : ""}</p>
+        </section>
+        <section aria-labelledby="indicators-title">
+          <h3 id="indicators-title">Medical readiness indicators</h3>
+          <p class="member-note">Today: ${count("critical")} critical · ${count("warning")} at risk · ${count("good")} on track · ${count("none")} not due</p>
+          <ul class="indicator-list">${r.indicators.map(indicator).join("")}</ul>
+          <p class="member-note">${r.cutOff}</p>
+        </section>
+        <section>
+          <h3><button class="record-toggle" data-action="record" aria-expanded="${state.recordOpen}">Readiness record<i class="ph ${state.recordOpen ? "ph-caret-up" : "ph-caret-down"}" aria-hidden="true"></i></button></h3>
+          ${
+            state.recordOpen
+              ? `<p class="member-note">Fields from the readiness system's individual readiness extract.</p>
+                 <dl class="record-fields">${r.fields.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join("")}</dl>`
+              : ""
+          }
+        </section>
+      </div>
+    </article>`;
+  }
+
+  /* On narrow screens the record is a drawer over the right edge. */
+  const memberDrawer = () =>
+    depth() === 5 && !wide.matches ? `<div class="member-drawer">${explainable("record", memberCard(here()))}</div>` : "";
+
   /* Same skeleton as the Agency leader view: answer, then signals, with decisions beside them. */
   function unitView() {
     const rail = wide.matches;
+    const member = depth() === 5 ? here() : null;
     const queue = explainable("unitDecisions", unitDecisionCard());
     const answer = `
       <div class="grid-hero">
@@ -977,30 +1252,23 @@
       ${explainable("unitMembers", unitMembersCard())}
       ${explainable("unitNoShow", unitNoShowCard())}`;
     // What to watch sits under the queue. Two cards are too tall to pin, so this column scrolls
-    // with the page.
+    // with the page. An open member record takes the column over and stays in view.
+    const side = member
+      ? `<div class="action-rail is-member">${explainable("record", memberCard(member))}</div>`
+      : `<div class="action-rail is-flowing">${queue}<div class="rail-fill">${watch}</div></div>`;
     return `
     <div class="page ${rail ? "has-rail" : ""}">
       <div class="page-head">
         <div>
-          <h1>${D.scopeNodes["1-901"].label}</h1>
-          <p>Army National Guard · Texas · ${D.unit.members} service members · Data as of ${D.asOf}</p>
+          <h1 id="page-title" tabindex="-1">${D.scopeNodes["1-901"].label}</h1>
+          <p>Unit · Army National Guard · Texas · ${D.unit.members} service members · Data as of ${D.asOf}</p>
         </div>
       </div>
       ${
         rail
-          ? `<div class="page-main">${answer}${rest}</div>
-             <div class="action-rail is-flowing">${queue}<div class="rail-fill">${watch}</div></div>`
+          ? `<div class="page-main">${answer}${rest}</div>${side}`
           : `${answer}${queue}${watch}${rest}`
       }
-    </div>`;
-  }
-
-  function stubView(node) {
-    const level = node.level.toLowerCase();
-    return `
-    <div class="page">
-      <div class="card stub"><i class="ph ph-stack" aria-hidden="true"></i><h2>${node.label}</h2><p>The ${level} level is outside this prototype. It uses the same layout as the enterprise view, scoped to one ${level}.</p>
-      <button class="btn btn-outline" data-action="crumb" data-index="0" style="margin-top:12px"><i class="ph ph-arrow-left" aria-hidden="true"></i>Back to enterprise</button></div>
     </div>`;
   }
 
@@ -1204,25 +1472,108 @@
 
   /* ---------------- render ---------------- */
   const root = document.getElementById("app");
+  /* Boxes that scroll on their own keep their place through redraws and level changes. */
+  const BOXES = [".roster-scroll", ".watch-scroll", ".member-scroll"];
+  const boxAt = {};
   function render(focusTarget) {
     const target = focusTarget || selectorFor(root.contains(document.activeElement) ? document.activeElement : null);
-    let body;
-    if (state.page === "stub") body = stubView(D.scopeNodes[state.scope[state.scope.length - 1]]);
-    else body = state.persona === "unit" ? unitView() : agencyView();
+    const body = isPlaceholder(here()) ? placeholderView() : atUnit() ? unitView() : depth() === 1 ? agencyView() : levelView();
     root.className = [state.explain && "explain-on", state.focus && "focus-on"].filter(Boolean).join(" ");
-    const rosterAt = $(".roster-scroll", root)?.scrollTop || 0;
-    const watchAt = $(".watch-scroll", root)?.scrollTop || 0;
-    root.innerHTML = header() + contextBar() + `<main>${body}</main>` + `<div class="focus-veil" data-action="close-focus"></div>` + sheet() + driverModal();
+    BOXES.forEach((s) => { const box = $(s, root); if (box) boxAt[s] = box.scrollTop; });
+    root.innerHTML = header() + contextBar() + `<main>${body}</main>` + memberDrawer() + `<div class="focus-veil" data-action="close-focus"></div>` + sheet() + driverModal();
     drawTrend();
     sizeRoster();
-    const roster = $(".roster-scroll", root);
-    if (roster) roster.scrollTop = rosterAt; // redraws keep your place in the member list
-    const watch = $(".watch-scroll", root);
-    if (watch) watch.scrollTop = watchAt;
+    keepMenuInView();
+    placeDrawer();
+    BOXES.forEach((s) => { const box = $(s, root); if (box) box.scrollTop = boxAt[s] || 0; });
     applyInert();
     const next = state.sheet ? $(".sheet .btn-icon") : target ? $(target, root) : null;
     next?.focus({ preventScroll: true });
   }
+
+  /* The record drawer starts under the path, so every dropdown stays usable beside it, and rises
+     to the header as the page scrolls. */
+  function placeDrawer() {
+    const drawer = $(".member-drawer", root);
+    if (!drawer) return;
+    const header = $(".app-header", root).offsetHeight;
+    drawer.style.top = `${Math.max(header, $(".context-bar", root).getBoundingClientRect().bottom)}px`;
+  }
+
+  /* A level menu opens under its dropdown; near the right edge it moves left to fit. */
+  function keepMenuInView() {
+    const menu = $(".breadcrumb .menu", root);
+    if (!menu) return;
+    const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
+    if (over > 0) menu.style.left = `${-Math.ceil(over)}px`;
+  }
+
+  /* ---------------- moving between levels ---------------- */
+  /* The address holds the path (#/enterprise/arng/tx), so the browser's Back button works. */
+  const pathOf = (scope) => scope.join("/");
+  /* Follows the address as far as it names real levels. */
+  function scopeFromAddress() {
+    const [first, ...ids] = location.hash.replace(/^#\/?/, "").split("/");
+    const scope = ["enterprise"];
+    if (first === "enterprise") {
+      for (const id of ids) {
+        if (!childIds(scope[scope.length - 1]).includes(id)) break;
+        scope.push(id);
+      }
+    }
+    return scope;
+  }
+
+  const scrollAt = {}; // page position of each level, so going up returns to the same spot
+  let memberOpener = ""; // control to return to when the record closes
+
+  /* `fresh` is a jump (persona switch, brand link): nothing is marked as where you came from. */
+  function go(next, { push = true, fresh = false } = {}) {
+    const from = state.scope;
+    if (pathOf(next) === pathOf(from)) { state.menu = null; render(); return; }
+    const up = !fresh && next.length < from.length && next.every((id, i) => from[i] === id);
+    // Opening or closing a member record leaves the battalion page where it is.
+    const record = Math.max(from.length, next.length) === 5 && Math.min(from.length, next.length) === 4 &&
+      pathOf(from.slice(0, 4)) === pathOf(next.slice(0, 4));
+    scrollAt[pathOf(from)] = window.scrollY;
+    state.scope = [...next];
+    state.cameFrom = up ? from[next.length] : null;
+    state.menu = null; state.sheet = null; state.modal = false; state.focus = null;
+    if (!record) state.openDecision = null; // each queue starts with its top step open
+    // `record` marks an entry that Back can leave to close the record.
+    if (push) history.pushState({ persona: state.persona, record: record && !up }, "", `#/${pathOf(next)}`);
+    hideTip();
+    if (record) {
+      if (up) render(memberOpener || `[data-action="open-member"][data-id="${from[4]}"]`);
+      else { boxAt[".member-scroll"] = 0; render('[data-action="close-member"]'); }
+      return;
+    }
+    render();
+    window.scrollTo({ top: up ? scrollAt[pathOf(next)] || 0 : 0, behavior: "instant" });
+    // Focus goes to the row you came from if it's in view, otherwise to the new page's title.
+    // The page never scrolls to find it: choosing "All …" from the top shows the top.
+    const row = up ? $(`[data-row="${state.cameFrom}"]`, root) : null;
+    const box = row?.getBoundingClientRect();
+    const seen = box && box.top >= 0 && box.bottom <= window.innerHeight;
+    (seen ? row : $("#page-title", root))?.focus({ preventScroll: true });
+  }
+
+  /* Closing a record steps back, so the next Back goes up a level instead of reopening it.
+     A record reached straight from its address has nothing to step back to. */
+  let afterBack = null;
+  function closeMember(then) {
+    if (history.state?.record) { afterBack = then; history.back(); return; }
+    go(state.scope.slice(0, 4));
+    then?.();
+  }
+
+  window.addEventListener("popstate", (ev) => {
+    state.persona = ev.state?.persona || state.persona;
+    go(scopeFromAddress(), { push: false });
+    const then = afterBack;
+    afterBack = null;
+    then?.();
+  });
 
   root.addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-action], [data-explain]");
@@ -1243,13 +1594,16 @@
       case "menu":
         state.menu = state.menu === el.dataset.menu ? null : el.dataset.menu;
         // Open on the current choice where there is one, otherwise the first item.
-        render(!state.menu ? focusTarget : state.menu === "drill" ? ".menu .menu-item:not([disabled])" : '.menu [aria-checked="true"]');
+        render(!state.menu ? focusTarget : '.menu [aria-checked="true"]');
         return;
       case "persona": {
         const p = D.personas.find((x) => x.id === el.dataset.persona);
-        state.persona = p.id; state.scope = [...p.scope]; state.page = "dashboard"; state.menu = null;
-        state.openDecision = null; // each queue starts with its top step open
-        focusTarget = '[data-menu="avatar"]'; break;
+        state.persona = p.id;
+        state.openDecision = null;
+        go(p.scope, { fresh: true });
+        history.replaceState({ persona: p.id }, "", `#/${pathOf(state.scope)}`);
+        $('[data-menu="avatar"]', root)?.focus({ preventScroll: true });
+        return;
       }
       case "horizon": state.horizon = +el.dataset.index; focusTarget = '[data-menu="horizon"]'; break;
       case "scenario":
@@ -1277,27 +1631,34 @@
       case "expand-detail": state.modal = true; focusTarget = ".modal .btn-icon"; break;
       case "focus": setFocus(state.focus === el.dataset.key ? null : el.dataset.key); return;
       case "close-focus": setFocus(null); return;
-      case "home": ev.preventDefault(); state.page = "dashboard"; break;
+      case "home": ev.preventDefault(); go(persona().scope, { fresh: true }); return;
       case "goto": {
         if (state.focus) setFocus(null);
         if (state.modal) { state.modal = false; render(); }
-        showDecision(el.dataset.id); return;
+        // An open member record covers the queue, so it closes first.
+        if (depth() === 5) closeMember(() => showDecision(el.dataset.id));
+        else showDecision(el.dataset.id);
+        return;
       }
-      case "crumb": {
-        const i = +el.dataset.index;
-        if (i === state.scope.length - 1 && state.page !== "stub") return;
-        state.scope = state.scope.slice(0, i + 1);
-        state.page = "dashboard";
-        if (state.scope.length === 1 && state.persona !== "agency") { state.persona = "agency"; state.openDecision = null; }
-        if (state.scope.length > 1 && state.scope.length < 4) state.page = "stub";
-        break;
+      case "drill": go([...state.scope, el.dataset.id]); return; // a row in the "next level down" list
+      case "pick": {
+        const i = +el.dataset.index, id = el.dataset.id;
+        const trigger = `[data-menu="level-${i}"]`;
+        const next = id === "all" ? state.scope.slice(0, i) : [...state.scope.slice(0, i), id];
+        const record = LEVELS.length - 1; // the member dropdown opens and closes a record
+        if (pathOf(next) === pathOf(state.scope)) { render(trigger); return; }
+        if (i === record) {
+          memberOpener = trigger;
+          if (id === "all") { closeMember(); return; }
+        }
+        go(next); return;
       }
-      case "drill": {
-        const c = D.components.find((x) => x.id === el.dataset.id);
-        D.scopeNodes[c.id] = D.scopeNodes[c.id] || { label: c.label, level: "Component" };
-        state.scope = ["enterprise", c.id]; state.page = "stub"; state.menu = null;
-        focusTarget = '.breadcrumb [aria-current="page"]'; break;
-      }
+      case "open-member":
+        if (here() === el.dataset.id) { closeMember(); return; }
+        memberOpener = focusTarget;
+        go([...state.scope.slice(0, 4), el.dataset.id]); return;
+      case "close-member": closeMember(); return;
+      case "record": state.recordOpen = !state.recordOpen; break;
     }
     render(focusTarget);
     if (a === "decide" || a === "open-decision") showOpenStep();
@@ -1339,6 +1700,7 @@
     if (ev.key !== "Escape") return;
     if (state.sheet || state.menu || state.modal) closeOverlays();
     else if (state.focus) setFocus(null);
+    else if (depth() === 5 && ev.target.tagName !== "INPUT") closeMember();
   });
   // Lets a zoomed or narrow desktop window past the small-screen message.
   $("#show-anyway").addEventListener("click", () => {
@@ -1349,8 +1711,13 @@
   });
   wide.addEventListener("change", () => render());
   let rt;
-  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); sizeRoster(); }, 120); });
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); sizeRoster(); placeDrawer(); }, 120); });
+  window.addEventListener("scroll", placeDrawer, { passive: true });
   document.fonts?.ready.then(sizeRoster); // row heights settle once Inter has loaded
 
+  history.scrollRestoration = "manual"; // go() places the page itself
+  state.persona = history.state?.persona || state.persona;
+  state.scope = scopeFromAddress();
+  history.replaceState({ persona: state.persona }, "", `#/${pathOf(state.scope)}`);
   render();
 })();

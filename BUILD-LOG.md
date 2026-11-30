@@ -551,3 +551,64 @@ A running history of how this case study was built with Claude: the prompts used
 - **⚠ Course correction:** Claude's test-plan page is removed from `docs/rationale.html`, which is now the one-page rationale. I'll write the two-week test plan myself.
 - Committed the rationale and the badge removal (Prompt 79). Not pushed.
 - Next focus: drill-down across the levels. Asked Claude for the options.
+
+### Prompt 81: Build the drill-down path
+**What I asked:** Yes, build the path (the option Claude recommended: a click-through from the enterprise to one member, over only filling in the component menu).
+- **One path opens end to end:** All components → Army National Guard → Texas → 1-901st Infantry Battalion → SSG Ortiz, by clicking the content itself. The placeholder pages are gone.
+- **One page order:** headline readiness, what sits one level down (lowest first), and the decisions that cover that level. A decision approved on one level is approved on all of them. All four components open; only the Army National Guard leads further.
+- **Breadcrumb:** each step names its level above its name; a switcher on the component step moves between components; a menu after the last step opens the next level.
+- **Keeping your place:** the browser's Back button works and each level has its own address. Going up restores the scroll position and marks the row "Last opened". Member filters, search and list position are kept.
+- **Member record:** opens beside the battalion list (a drawer under 1024px) with today, 90-day risk, day 90, AI-guided action, indicators and the readiness record. It opens from Ortiz's row or the What to watch item, and closes with ×, Escape or Back.
+- **Nothing invented:** missing figures say "Not in source". The source cuts off two indicator rows: PHA is taken from the member list, the other is shown as unnamed. Ortiz's figures with AI-guided action on are labelled sample data.
+- Claude's calls to confirm: the page follows the level, so the persona only sets where you start; the member record leaves out the three battalion-level What to watch items that the source repeats there; no per-member time slider (only today and day 90 exist).
+- Added to the data file, without changing existing figures: the level tree, which levels each decision covers, the member record, and four explanations.
+- Fixed during testing: Back reopened a record after closing it, and at 800px the drawer hid the member's name in the breadcrumb.
+- Checked in the preview at 1440, 1100 and 800 wide, with no errors. Not checked with a screen reader.
+
+### Prompt 82: Component menu alignment
+**What I asked:** (Screenshot) In a narrower view the component menu's alignment was off.
+- Fixed a bug from Prompt 81: in the component switcher, each row's value stopped at a different point, because the hidden tick shared the spare space with it. Values now line up on the right.
+- Found while checking: at 768px "Open a unit" ran 13px past the window. Breadcrumb menus now shift left to fit.
+- Checked every breadcrumb menu at 768, 800, 900 and 1024 wide, with no errors.
+
+### Prompt 83: Should the path be dropdowns?
+**What I asked:** The levels look right at the end, but the controls change as you move: some are labelled and some aren't. Keep the label, have an unchosen one say to pick one below, and use something that reads as a real dropdown. "Enterprise: All components" followed by "Open a component" is odd; could "All components" itself be the dropdown, revealing the next level once you pick, and taking you back to everything?
+- Claude agreed and mocked it up, suggesting unchosen dropdowns read **All regions / All units / All members** instead of "Select one", so the same value names what's on screen and leads back up. Named costs: going up takes two clicks, and "Enterprise" leaves the path.
+
+### Prompt 84: Build the dropdown path
+**What I asked:** Yes, build it.
+- **⚠ Course correction:** Claude's breadcrumb (level name over place, a component switcher, an "Open a…" menu) is replaced by one labelled dropdown per level. A dropdown appears once the level before it is chosen.
+- Each menu lists "All …" first, then what's below the level above, lowest readiness first. Where the source has nothing: "No regions in source". The member menu offers All members and SSG Ortiz.
+- "Enterprise" moved to the page subtitle.
+- Claude's calls: picking "All …" from the top of a page no longer scrolls down to the row you came from (going up still restores the saved position); under 1024px the record drawer now starts below the dropdowns so the path fits on one row.
+- Checked in the preview at 1440, 1100 and 800 wide, with no errors. Not checked with a screen reader.
+
+### Prompt 85: Why "No regions in source"?
+**What I asked:** Wherever it says no regions in source, why does it say that?
+- Claude explained: the case study shows one path (Army National Guard → Texas → 1-901st → SSG Ortiz) and gives nothing beneath the other three components, so the menus were refusing to invent levels. "Source" was Claude's own shorthand and reads like an error.
+- Claude suggested plainer wording.
+
+### Prompt 86: Example levels with a placeholder page
+**What I asked:** Don't block the click in the dropdown. Have some example regions, and when one is opened, let the page say it isn't built as part of the demo.
+- **⚠ Course correction:** Claude's dead ends ("No regions in source", rows for "Other states and territories" that couldn't be opened) are replaced by example levels that can be chosen.
+- Examples: 81st and 88th Readiness Divisions under the Army Reserve (both named in the case-study decisions); Ohio and Florida (Air National Guard); Southeast and Midwest (Navy Reserve); California and Florida beside Texas; one "Example battalion" beside the 1-901st.
+- Each is marked **Not built** in menus and lists. Its page says "Not built as part of this demo", names the built path and has a "Back to …" button. It carries no figures, no further dropdown and no Explain mode.
+- Claude also reworded the other "source" messages, for example "No readiness figure" and "This demo has no readiness or member count for Texas".
+
+### Prompt 87: Bring the chevrons back
+**What I asked:** The breadcrumb was interesting because it showed that each thing is part of the one before. Should we bring those chevrons back?
+- **⚠ Course correction:** chevrons now sit between the dropdowns. Claude's dropdown path (Prompt 84) had spacing only.
+- Claude agreed: they show that each level sits inside the one before it.
+- Checked every dropdown option, Back, the "Back to …" button and a reload of an example page in the preview, plus menu placement and the member drawer at narrower widths, with no errors. Not checked with a screen reader.
+
+### Prompt 88: Strip the placeholder pages back
+**What I asked:** We don't need the "Back to …" button on the placeholder pages, or the "The full path runs through …" sentence.
+- **⚠ Course correction:** Claude's button and sentence are removed. The page keeps its title, "Example region · …" line, an icon and "Not built as part of this demo". The dropdowns ("All …" or any other level) and the browser's Back button already lead out.
+- Checked in the preview: both ways out work, with no errors.
+
+### Prompt 89: Highlight the selected member's row, then commit
+**What I asked:** When a service member is selected, highlight the entire row. Commit after this.
+- The row of the open record is now filled across every column, with the orange left edge: the same selected style as a readiness driver. Before, only the edge marked it.
+- After the record closes, the row keeps the edge and "Last opened", without the fill.
+- Checked in the preview at 1440 and 800 wide, with no errors.
+- Committed the drill-down work (Prompts 81 to 89). Not pushed.

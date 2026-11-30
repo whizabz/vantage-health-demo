@@ -30,10 +30,36 @@ window.VH = {
 
   // Drill-down hierarchy: enterprise > component > region/state > unit > individual
   scopeNodes: {
-    enterprise: { label: "Enterprise", level: "Enterprise" },
+    enterprise: { label: "All components", level: "Enterprise" },
     arng: { label: "Army National Guard", level: "Component" },
+    ang: { label: "Air National Guard", level: "Component" },
+    usar: { label: "Army Reserve", level: "Component" },
+    usnr: { label: "Navy Reserve", level: "Component" },
     tx: { label: "Texas", level: "Region" },
     "1-901": { label: "1-901st Infantry Battalion", level: "Unit" },
+    ortiz: { label: "SSG Ortiz", level: "Service member" },
+    // Example levels: they can be chosen, but open a "not built in this demo" page and
+    // carry no figures. The two divisions are named in the case-study decisions.
+    "usar-81": { label: "81st Readiness Division (Southeast)", level: "Region", placeholder: true },
+    "usar-88": { label: "88th Readiness Division (Midwest)", level: "Region", placeholder: true },
+    "arng-ca": { label: "California", level: "Region", placeholder: true },
+    "arng-fl": { label: "Florida", level: "Region", placeholder: true },
+    "ang-oh": { label: "Ohio", level: "Region", placeholder: true },
+    "ang-fl": { label: "Florida", level: "Region", placeholder: true },
+    "usnr-se": { label: "Southeast", level: "Region", placeholder: true },
+    "usnr-mw": { label: "Midwest", level: "Region", placeholder: true },
+    "tx-example": { label: "Example battalion", level: "Unit", placeholder: true },
+  },
+  // What opens below each level. The case study gives one full path to a member
+  // (arng, tx, 1-901, ortiz); the other entries are examples. Missing figures aren't filled in.
+  children: {
+    enterprise: ["arng", "ang", "usar", "usnr"],
+    arng: ["tx", "arng-ca", "arng-fl"],
+    ang: ["ang-oh", "ang-fl"],
+    usar: ["usar-81", "usar-88"],
+    usnr: ["usnr-se", "usnr-mw"],
+    tx: ["1-901", "tx-example"],
+    "1-901": ["ortiz"],
   },
   components: [
     { id: "arng", label: "Army National Guard", members: 21480, readiness: 81.1 },
@@ -118,13 +144,13 @@ window.VH = {
   ],
 
   decisions: [
-    { id: "d1", priority: "critical", title: "Authorize mobile dental events",
+    { id: "d1", priority: "critical", title: "Authorize mobile dental events", covers: ["usar"],
       scope: "81st Readiness Division (Southeast), Army Reserve", owner: "Readiness system operations",
       impact: 3.8, members: 1681, noShow: 9, costM: 1.2, driver: "dental", confidence: "High" },
-    { id: "d2", priority: "warning", title: "Shift PHA capacity before December drill",
+    { id: "d2", priority: "warning", title: "Shift PHA capacity before December drill", covers: ["usar"],
       scope: "88th Readiness Division (Midwest), Army Reserve", owner: "Program office",
       impact: 2.1, members: 695, noShow: 13, costM: 0.4, driver: "annual", confidence: "Medium" },
-    { id: "d3", priority: "warning", title: "Bundle immunizations and labs at drill weekends",
+    { id: "d3", priority: "warning", title: "Bundle immunizations and labs at drill weekends", covers: ["arng", "tx"],
       scope: "Texas Army National Guard, 4 battalions", owner: "State surgeon's office",
       impact: 1.5, members: 512, noShow: 11, costM: 0.3, driver: "imm", confidence: "High" },
   ],
@@ -150,7 +176,7 @@ window.VH = {
        Fields: rank, name, DoD ID ending, subunit, indicator color, MRC today, indicators needing
        attention, MRC at day 90, 90-day risk of MRC 3 or 4 (null if already not ready), request. */
     roster: [
-      ["SSG", "Daniel Ortiz", "4217", "2nd Plt, B Co", "warning", 1, "PHA, Dental (DRC 2), Immunization", 3, 68, "Orthopedic referral open", { mrc90: 3, risk: 52, request: "Referral follow-up" }],
+      ["SSG", "Daniel Ortiz", "4217", "2nd Plt, B Co", "warning", 1, "PHA, Dental (DRC 2), Immunization", 3, 68, "Orthopedic referral open", { mrc90: 3, risk: 52, request: "Referral follow-up" }, "ortiz"],
       ["SGT", "Alicia Moreno", "8052", "1st Plt, A Co", "warning", 2, "PHA, Dental (DRC 2)", 3, 61, "Drafted, not sent", { mrc90: 2, risk: 19, request: "Bundled request" }],
       ["SPC", "Marcus Webb", "3391", "3rd Plt, C Co", "warning", 1, "Immunization, Hearing", 3, 57, "Drafted, not sent", { mrc90: 1, risk: 16, request: "Bundled request" }],
       ["PFC", "Jordan Hale", "6674", "HHC", "critical", 2, "Dental, PHA", 3, 54, "Drafted, not sent", { mrc90: 3, risk: 31, request: "Bundled request" }],
@@ -174,7 +200,7 @@ window.VH = {
       ["SPC", "Diego Salas", "8861", "3rd Plt, B Co", "good", 1, "", 1, 4, ""],
       ["PFC", "Hunter Boyd", "1397", "1st Plt, A Co", "good", 1, "", 1, 3, ""],
       ["SGT", "Ivy Castillo", "6025", "2nd Plt, B Co", "good", 1, "", 1, 2, ""],
-    ].map(([rank, name, id, subunit, color, mrc, items, mrc90, risk, request, guided]) => ({ rank, name, id, subunit, color, mrc, items, mrc90, risk, request, guided })),
+    ].map(([rank, name, id, subunit, color, mrc, items, mrc90, risk, request, guided, record]) => ({ rank, name, id, subunit, color, mrc, items, mrc90, risk, request, guided, record })),
     decisions: [
       { id: "u1", priority: "critical", title: "Authorize a mobile dental event for 1-901st Infantry Battalion",
         owner: "Battalion medical readiness NCO", expected: 8.3, ideal: 12.5, red: "3 of 8 members", noShow: 9 },
@@ -202,12 +228,73 @@ window.VH = {
         why: "Progression model trained on prior DRC 2 to DRC 3 transitions." },
       { status: "critical", title: "SSG Ortiz: nothing overdue today, highest 90-day risk",
         detail: "Open orthopedic referral plus PHA and dental exam expiring together.",
-        why: "Highest risk score in the unit." },
+        why: "Highest risk score in the unit.", record: "ortiz" },
     ],
+  },
+
+  /* Member records, from the case-study screen for the individual level. MRC, 90-day risk, day-90
+     MRC and the service request are on the member's roster row above. Indicator status is
+     "critical", "warning", "good" or "none" (not due); the screen says Red, Amber and Green. */
+  records: {
+    ortiz: {
+      name: "SSG Daniel Ortiz",
+      detail: "DoD ID ******4217 · 11B Infantryman · 2nd Platoon, B Company",
+      headline: "Ready today, at risk before mobilization",
+      indicators: [
+        { name: "Dental", fields: "DentExDate, DRC, Panograph", status: "warning", due: "12/31/26" },
+        { name: "Immunization", fields: "INJ, TDA, HPA, HB3, MMR, VAR, IPV", status: "warning", due: "12/1/26" },
+        { name: "PHA", fields: "Row not visible; named in the member list", status: "warning", due: null },
+        { name: "NCAT", fields: "NCAT baseline date", status: "good", due: "7/11/28" },
+        { name: "DLC", fields: "TempProfile, ProfileCodes, PULHES, DL1–DL7", status: "good", due: "No limiting condition" },
+        { name: "DNA", fields: "DNA", status: "good", due: "On file" },
+        { name: "Hearing", fields: "HearingExamDate, HRC", status: "good", due: "4/25/27" },
+        { name: "HIV", fields: "HIV, HIVTestDate", status: "good", due: "2/14/27" },
+        { name: "One more indicator", fields: "Name not visible in the case-study screen", status: "good", due: null },
+        { name: "PDHRA", fields: "PDHRA, PDHRAStatus", status: "none", due: null },
+      ],
+      cutOff: "The case-study screen cuts off after PDHRA. PHA is named in the member list; the name of the other hidden indicator isn't visible.",
+      fields: [
+        ["MRC", "1, fully ready"], ["DRC", "2, progression risk"], ["VRC / HRC", "1 / 1"], ["PULHES", "111111"],
+        ["TempProfile", "None"], ["DNA / HIV", "On file / test 14 Feb 2025"], ["G6PD / Blood type", "Non-Deficient / O+"],
+        ["IME", "Green"], ["Immunizations", "INJ due 12/1/26; TDA, HPA, HB3, MMR, VAR, IPV current; ANT, JEV, TYV, YEL, MEN not due"],
+      ],
+    },
   },
 
   // Explain-mode content: one consistent structure for every widget.
   explain: {
+    level: {
+      title: "Readiness at this level",
+      summary: "Share of this level's members who are MRC 1 or 2 today, compared with the 90% target and the level above. It shows only where this demo has a figure.",
+      formula: "readiness = members at MRC 1 or 2\n            ÷ members at this level\n\ngap = this level − the level above",
+      ai: "No AI. Today's value is measured. This demo has no forecast for a component or a region.",
+      aiTag: "Measured value",
+      sources: [["Individual readiness extract", "Nightly · 06:00"]],
+    },
+    below: {
+      title: "Next level down",
+      summary: "What sits one level below. Where there are readiness figures, the lowest comes first. Rows marked Not built are examples that open a placeholder page.",
+      formula: "order = readiness, lowest first\n\nCritical: under 85%\nAt risk: 85% to under 90%\nOn track: 90% or more",
+      ai: "No AI. Values are measured.",
+      aiTag: "Measured value",
+      sources: [["Individual readiness extract", "Nightly · 06:00"]],
+    },
+    scoped: {
+      title: "Decisions covering this level",
+      summary: "The enterprise decisions whose scope falls here. Each gain is the effect on joint force readiness by day 90, net of forecast no-shows. Approving one here approves it everywhere.",
+      formula: "impact = day-90 joint force readiness with the decision\n         − day-90 readiness without it",
+      ai: "The bundling engine groups members with 2 or more indicators due within 60 days into a single visit.",
+      aiTag: "Bundling engine · Balanced setting",
+      sources: [["Contract scheduling system", "Hourly"], ["Historical no-show rates", "Weekly"]],
+    },
+    record: {
+      title: "Member record",
+      summary: "One member's readiness today, the forecast at day 90, each medical readiness indicator, and the fields behind them.",
+      formula: "risk = forecast chance of MRC 3 or 4\n       within 90 days\n\nready = MRC 1 or 2",
+      ai: "Today's MRC, indicators and fields are measured. Day-90 MRC and risk are forecast for this member.",
+      aiTag: "Forecast model v3.2 · individual forecast",
+      sources: [["Individual readiness extract", "Nightly · 06:00"], ["Dental classification records", "Nightly"]],
+    },
     unitReadiness: {
       title: "Unit readiness",
       summary: "Share of the roster sample who are medically ready (MRC 1 or 2) today, with the day-90 outlook.",

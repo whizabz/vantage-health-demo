@@ -29,7 +29,7 @@ The source of truth for any session or model that continues this work. Assignmen
 - The design should feel *inspired by* the screenshots and read clearly as a redesign. It is not a pixel-perfect recreation.
 
 ## Interaction decisions
-- The **persona switcher** and the **level/altitude selector** (both demo affordances) move into an **avatar menu**, top right.
+- The **persona switcher** (a demo affordance) is in an **avatar menu**, top right. It only sets where you start; the level you're on decides the page. The level selector became the path of dropdowns and the lists you drill through.
 - Explain mode stays (the PDF lists it under "what's working"). It replaces the scattered "i" icons as the explainability pattern.
 - Every card has a circular function (ƒ) button at its top right that explains that card only, lifting it while the rest of the page blurs. It is sized like an info icon: an 18px circle in a 24px target.
 - Ask AI never floats. It is a bare sparkle icon (no button box) at the right end of the context bar, and opens a chat panel on the right that pushes the content left. Only the icon exists so far.
@@ -42,11 +42,19 @@ The source of truth for any session or model that continues this work. Assignmen
 - Toasts are black with white text, have a dismiss button, and close after 5 seconds, shown by a ring around the button.
 - Desktop only for Agency leader and Unit commander: below 768px a "Please use a desktop" message replaces the app, with "Show it anyway" for zoomed desktop users. The PDF mentions mobile only for the Service member ("Personal mobile readiness app"); the message must not apply to that view if it's built.
 - The Horizon control is a dropdown on the "Force readiness" title row, ending where the readiness forecast card ends. (A slider like the reference's was tried there and dropped.)
-- Context bar order: Projections, Explain mode, Ask AI, separated by white space only, with no divider. The header holds only the brand and avatar. On placeholder pages only Ask AI shows.
+- Context bar order: Projections, Explain mode, Ask AI, separated by white space only, with no divider. The header holds only the brand and avatar. Projections shows on the enterprise page only.
 - The selected data group panel is exactly as tall as the chart or table beside it. Its content scrolls, the recommended action stays pinned, and an expand button opens it in a dialog.
 - Buttons that jump to the decision queue use the checklist icon.
 - The decision card has a "Bundling aggressiveness" dropdown (Conservative, Balanced, Aggressive) under its heading. Only Balanced has figures, so picking another changes the label only, with no on-screen note. Don't invent numbers for the others.
 - Information and action are separate. From 1024px wide, "Decision queue" is a card in its own right column that stays in view (trial); narrower screens stack it after the tiles. It reads as a checklist with at most one step open: the top pending one by default, and it can be closed so all are collapsed. Every step leads with the decision's title.
+
+## Drill-down
+- One path is built end to end: enterprise → Army National Guard → Texas → 1-901st Infantry Battalion → SSG Ortiz. All four components open. Other regions (two per component or beside Texas) and one "Example battalion" are **examples**: choosable, marked "Not built", and opening a "Not built as part of this demo" page with no figures, no further dropdown, no Explain mode and no button of its own (the dropdowns and Back lead out).
+- Every level keeps one order: headline readiness, the level below (lowest first), then the decisions covering it (right column from 1024px; between the two when narrower). Decision state is shared across levels.
+- The path is one dropdown per level, label above value, with a chevron between them; the next appears once a level is chosen. Unchosen ones read "All components / regions / units / members", which is also how you go up. Never swap in a differently shaped control. "Enterprise" is in the page subtitle.
+- Each level has a hash address and Back works. Going up restores the saved scroll position (it never scrolls to find the row) and marks the row "Last opened". Member filters, search and list position are kept.
+- The open member's whole roster row is highlighted. The member record opens beside the roster (a drawer under 1024px, starting below the path) from Ortiz's row or the What to watch item about them; ×, Escape or Back closes it. It is the only member record.
+- **Don't invent figures.** Missing ones say so in plain words ("No readiness figure", "Member count not given"), never "source". Component and region pages have no forecast, drivers or tiles.
 
 ## Unit commander view
 - Same skeleton and components as the Agency leader view: Unit readiness and Impact by day 90, then My service members and No-show forecast. The right column holds the battalion's Decision queue with What to watch below it, and scrolls with the page (the Agency leader queue stays pinned). What to watch is as tall as its items; only when it would run past the last card on the left (No-show forecast) does it stop level with that card and scroll inside. Narrow screens stack the queue, then What to watch, after the first two cards.

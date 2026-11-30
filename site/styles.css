@@ -388,17 +388,28 @@ a { color: inherit; }
 
 .context-bar {
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--page);
+  padding: 10px 24px; border-bottom: 1px solid var(--border); background: var(--page);
   min-height: 63px; /* same height with or without the Horizon and Projection controls */
 }
-.breadcrumb { display: flex; align-items: center; gap: 4px; font-size: var(--text-sm); flex-wrap: wrap; }
-.breadcrumb button { border: 0; background: none; padding: 4px 6px; border-radius: var(--radius-sm); color: var(--ink-3); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.breadcrumb button:hover { background: var(--surface-3); color: var(--ink); }
-.breadcrumb button[aria-current="page"] { color: var(--ink); font-weight: 600; cursor: default; background: none; }
+/* The path: one dropdown per level, its label above its value, so the controls never change
+   shape as you move. Chevrons run between them; the value of the level on screen is bold. */
+.breadcrumb { font-size: var(--text-sm); }
+.breadcrumb ol { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.level-select { display: flex; align-items: center; gap: 8px; }
+.level-chevron { font-size: 14px; color: var(--ink-3); }
+.level-box { position: relative; } /* the menu opens under its dropdown, not under the chevron */
+.level-box > .btn { height: 42px; gap: 12px; padding: 0 10px 0 12px; text-align: left; line-height: 1.3; }
+.level-box > .btn > span { display: grid; }
+.level-box > .btn small { font-size: 11px; font-weight: 400; color: var(--ink-3); }
+.level-value { font-weight: 500; }
+.level-box > .btn[aria-current="page"] .level-value { font-weight: 600; }
+.level-box > .btn > .ph { font-size: 14px; color: var(--ink-3); }
 .breadcrumb .menu { width: 340px; }
-.breadcrumb .menu-item { display: flex; gap: 10px; padding: 8px 10px; color: var(--ink); }
-.breadcrumb .sep { color: var(--ink-4); font-size: 12px; }
-.breadcrumb .level { font-size: 11px; color: var(--ink-4); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.breadcrumb .menu-item { gap: 10px; color: var(--ink); }
+.breadcrumb .menu-item > span:first-child { min-width: 0; }
+/* Only the figure takes the spare space, so values line up whether or not a row is ticked. */
+.menu .menu-figure + .check { margin-left: 0; }
+.menu .check.is-blank { visibility: hidden; }
 .context-end { display: flex; align-items: center; gap: 24px; margin-left: auto; min-width: 0; } /* space alone separates the options */
 /* Ask AI is a bare icon, no button box. The negative margin offsets the space inside its target. */
 .ask-ai { width: 34px; height: 34px; flex-shrink: 0; margin-left: -6px; }
@@ -726,6 +737,9 @@ html:has(.modal) { overflow: hidden; }
 .table.roster th:first-child { padding-left: 12px; }
 .table.roster tbody th { background: none; font-size: var(--text-sm); color: var(--ink); border-bottom: 1px solid var(--border); vertical-align: top; }
 .table.roster tbody tr:last-child > * { border-bottom: 0; }
+/* The member whose record is open: the whole row, filled and edged like a selected driver. */
+.table.roster tbody tr.is-open > * { background: var(--surface-3); }
+.table.roster tbody tr.is-open > th { box-shadow: inset 3px 0 0 var(--brand-strong); }
 .table.roster tbody th span { display: block; font-weight: 600; white-space: nowrap; }
 .table.roster small { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--ink-3); white-space: nowrap; }
 .table.roster .status { white-space: nowrap; }
@@ -770,9 +784,79 @@ html:has(.modal) { overflow: hidden; }
 .noshow p { margin: 0; font-size: var(--text-xs); color: var(--ink-3); }
 .noshow-cost { margin: 14px 0 0; font-size: var(--text-sm); color: var(--ink-2); }
 
-.stub { padding: 48px 24px; text-align: center; color: var(--ink-3); }
-.stub > .ph { font-size: 32px; color: var(--ink-4); }
-.stub h2 { color: var(--ink); font-size: var(--text-lg); margin: 12px 0 4px; font-weight: 600; }
+/* ---------- Levels: the list of what sits one level down ---------- */
+.level-rows { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--border); }
+.level-rows li + li { border-top: 1px solid var(--border); }
+.level-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 16px;
+  width: 100%; padding: 12px 20px; border: 0; background: none; text-align: left; cursor: pointer;
+}
+.level-row:hover { background: var(--surface-2); }
+.level-rows li:last-child .level-row { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.level-row:focus-visible { outline-offset: -3px; }
+.level-row > .ph { color: var(--ink-3); font-size: 14px; }
+.level-name { display: grid; }
+.level-name strong { font-weight: 600; }
+.level-name small { font-size: var(--text-xs); color: var(--ink-3); }
+.level-row .menu-figure { display: grid; justify-items: end; font-size: var(--text-sm); }
+.level-row .menu-figure small { font-size: var(--text-xs); color: var(--ink-3); }
+/* Where you came from, after going up: an orange edge and the words. */
+.level-row.is-from, .table.roster tbody tr.is-from > th { box-shadow: inset 3px 0 0 var(--brand-strong); }
+.level-name .from-mark, .table.roster small.from-mark { display: block; font-size: 11px; font-weight: 600; color: var(--ink); }
+.hero-missing { margin: 0; font-size: var(--text-xl); font-weight: 600; color: var(--ink-3); }
+.level-note { margin: 0; font-size: var(--text-sm); color: var(--ink-3); }
+.queue-empty { margin: 14px 0 0; padding: 16px 20px; border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-3); }
+
+/* ---------- Example levels: not built in this demo ---------- */
+.placeholder { display: grid; justify-items: center; gap: 8px; padding: 56px 24px; text-align: center; }
+.placeholder > .ph { font-size: 28px; color: var(--ink-3); }
+.placeholder h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+
+/* ---------- Member record ---------- */
+.watch-open, .member-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; text-align: left; font-weight: 600; cursor: pointer; }
+.watch-open { margin-top: 8px; font-size: var(--text-xs); }
+.watch-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.member-link span { text-decoration: underline; text-decoration-color: var(--ink-4); text-underline-offset: 3px; }
+.member-link:hover span { text-decoration-color: currentColor; }
+.member-link .ph { color: var(--ink-3); font-size: 12px; }
+.member-card { display: flex; flex-direction: column; overflow: hidden; }
+.member-card .card-actions { display: flex; gap: 4px; align-items: center; }
+.member-scroll {
+  position: relative; /* keeps the screen-reader text inside the record */
+  min-height: 0; overflow-y: auto; margin-top: 14px; border-top: 1px solid var(--border); scrollbar-width: thin;
+}
+.member-scroll:focus-visible { outline-offset: -2px; }
+.member-scroll > section { padding: 16px 20px; }
+.member-scroll > section + section { border-top: 1px solid var(--border); }
+.member-scroll h3 { margin: 0; font-size: var(--text-base); font-weight: 600; line-height: 1.4; }
+.member-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; padding: 12px 0; border-block: 1px solid var(--border); }
+.member-facts div { display: grid; grid-template-rows: 1fr auto; gap: 4px; }
+.member-facts dt { font-size: 11px; line-height: 1.35; color: var(--ink-3); }
+.member-facts dd { margin: 0; min-height: 44px; }
+.member-facts small { display: block; font-size: var(--text-xs); color: var(--ink-3); }
+.member-risk { display: block; font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.member-request { display: flex; gap: 12px; margin: 0 0 12px; font-size: var(--text-sm); }
+.member-request dt { color: var(--ink-3); }
+.member-request dd { margin: 0; font-weight: 500; }
+.member-note { margin: 6px 0 0; font-size: var(--text-xs); color: var(--ink-3); }
+.indicator-list { list-style: none; margin: 10px 0 0; padding: 0; border-bottom: 1px solid var(--border); }
+.indicator-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.indicator-list strong { display: block; font-weight: 600; }
+.indicator-list small { display: block; font-size: 11px; color: var(--ink-3); }
+.indicator-state { display: grid; justify-items: end; align-content: start; flex-shrink: 0; max-width: 45%; text-align: right; }
+.indicator-state .status { font-size: var(--text-xs); }
+.record-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0; border: 0; background: none; font-weight: inherit; cursor: pointer; }
+.record-toggle .ph { color: var(--ink-3); font-size: 14px; }
+.record-fields { margin: 10px 0 0; }
+.record-fields div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: var(--text-xs); }
+.record-fields dt { color: var(--ink-3); }
+.record-fields dd { margin: 0; }
+/* Narrow screens: a drawer under the path (placeDrawer sets its top), with the list showing beside it. */
+.member-drawer { position: fixed; top: var(--header-h); right: 0; bottom: 0; z-index: 29; width: min(400px, 100vw); padding: 12px; display: flex; flex-direction: column; }
+.member-drawer .explainable { min-height: 0; }
+.member-drawer .explainable > :first-child { flex: 0 1 auto; min-height: 0; box-shadow: var(--shadow-lg); }
+.member-drawer .explain-tab { flex-shrink: 0; }
+.member-drawer:has(.is-focused) { z-index: 46; }
 
 .prose { max-width: 720px; }
 .prose h2 { font-size: var(--text-lg); font-weight: 600; margin: 24px 0 8px; }
