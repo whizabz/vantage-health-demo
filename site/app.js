@@ -10,12 +10,15 @@
     explain: false,
     driver: "dental",
     driverView: "chart",
-    decisions: { d1: "pending", d2: "pending", d3: "pending" },
+    decisions: { d1: "pending", d2: "pending", d3: "pending", u1: "pending", u2: "pending" },
     bundling: "balanced",
+    guided: false, // Unit commander: AI-guided action on the member list
+    memberSearch: "",
+    memberColor: "all", // "all" | "critical" | "warning" | "good"
     menu: null, // "avatar" | "drill" | "horizon" | "bundle"
     sheet: null, // explain key
     modal: false, // expanded view of the selected data group
-    openDecision: null, // checklist step that is expanded; null means the top pending one
+    openDecision: null, // expanded checklist step: an id, null for the top pending one, "none" for all closed
     focus: null, // explain key of the lifted card
     page: "dashboard", // "dashboard" | "rationale" | "stub"
     scope: ["enterprise"],
@@ -29,11 +32,12 @@
   const readinessAt = (i, scen = state.scenario) => series(scen)[i];
   const nonReadyAt = (i) => Math.round(D.enterprise.members * (1 - readinessAt(i) / 100));
 
-  /* One status scale for the whole product: Critical, At risk, On track. */
+  /* One status scale for the whole product: Critical, At risk, On track. The more sides the
+     shape has, the more severe it is: triangle, square, pentagon. */
   const STATUS = {
-    critical: { icon: "ph-square", cls: "status-critical", label: "Critical" },
-    warning: { icon: "ph-triangle", cls: "status-warning", label: "At risk" },
-    good: { icon: "ph-circle", cls: "status-good", label: "On track" },
+    critical: { icon: "ph-pentagon", cls: "status-critical", label: "Critical" },
+    warning: { icon: "ph-square", cls: "status-warning", label: "At risk" },
+    good: { icon: "ph-triangle", cls: "status-good", label: "On track" },
   };
   const status = (kind, label) =>
     `<span class="status ${STATUS[kind].cls}"><i class="ph-fill ${STATUS[kind].icon}" aria-hidden="true"></i>${label || STATUS[kind].label}</span>`;
@@ -80,6 +84,17 @@
   /* ---------------- decisions + projection ---------------- */
   const perMillion = (d) => d.impact / d.costM;
   const rankedDecisions = () => [...D.decisions].sort((a, b) => perMillion(b) - perMillion(a));
+  /* The queue for whoever is signed in. The battalion's arrives most urgent first. */
+  const queueList = () => (state.persona === "unit" ? D.unit.decisions : rankedDecisions());
+
+  /* Battalion day-90 readiness with the given decisions approved: each adds its expected gain,
+     never passing the fully approved forecast. */
+  const unitAt90 = (counts) => {
+    const { none, approved } = D.unit.day90;
+    const gain = D.unit.decisions.filter((d) => counts(state.decisions[d.id])).reduce((s, d) => s + d.expected, 0);
+    return Math.min(approved, Math.round((none + gain) * 10) / 10);
+  };
+  const unitExtraMembers = (v) => Math.round(((v - D.unit.day90.none) / 100) * D.unit.members);
 
   /* The "decisions" path counts every decision that hasn't been dismissed.
      The model's lift at each horizon is split in proportion to each decision's impact. */
@@ -151,8 +166,10 @@
       })
       .join("");
     const canDrill = state.scope.length === 1;
-    // Placeholder pages have no data for these controls to change.
-    const placeholder = state.page === "stub" || state.persona === "unit";
+    // Placeholder pages have nothing for these controls to change. The battalion screen has
+    // figures for today and day 90 only, so it gets no Projections.
+    const placeholder = state.page === "stub";
+    const projections = state.persona === "agency";
     return `
     <div class="context-bar">
       <nav class="breadcrumb" aria-label="Scope">
@@ -170,13 +187,8 @@
         }
       </nav>
       <div class="context-end">
-      ${
-        placeholder
-          ? ""
-          : `
-      ${checkOption("scenario", state.scenario === "decisions", "Projections", "Add the forecast with the decisions you haven't dismissed")}
-      ${checkOption("toggle-explain", state.explain, "Explain mode", "Show how every number is calculated")}`
-      }
+      ${!placeholder && projections ? checkOption("scenario", state.scenario === "decisions", "Projections", "Add the forecast with the decisions you haven't dismissed") : ""}
+      ${placeholder ? "" : checkOption("toggle-explain", state.explain, "Explain mode", "Show how every number is calculated")}
         <button class="btn btn-ghost btn-icon ask-ai" aria-label="Ask AI" title="Ask AI"><i class="ph ph-sparkle" aria-hidden="true"></i></button>
       </div>
     </div>`;
@@ -431,10 +443,33 @@
     </article>`;
   }
 
-  /* The step being worked on: the one picked, otherwise the top-ranked one still pending. */
+  /* The step being worked on: the one picked, otherwise the top-ranked one still pending.
+     Closing the open step leaves every step closed. */
   function openDecisionId() {
-    const pending = rankedDecisions().filter((d) => state.decisions[d.id] === "pending");
+    if (state.openDecision === "none") return;
+    const pending = queueList().filter((d) => state.decisions[d.id] === "pending");
     return (pending.find((d) => d.id === state.openDecision) || pending[0])?.id;
+  }
+
+  /* What a step says about itself. Each persona's decisions carry different figures. */
+  function decisionFigures(d) {
+    if (state.persona === "unit") {
+      return {
+        worth: `<span class="num"><b>+${d.expected.toFixed(1)} pts</b> expected by day 90</span>`,
+        stats: [["expected", `+${d.expected.toFixed(1)} pts`], ["ideal", `+${d.ideal.toFixed(1)} pts`], ["no-show", `${d.noShow}%`]],
+        facts: [["Owner", d.owner], ["Members", `${d.red} with an overdue item today`], ["Forecast", "Included"]],
+        drafted: "AI-drafted",
+        result: `+${d.expected.toFixed(1)} pts expected${state.decisions[d.id] === "dismissed" ? " · not in forecast" : ""}`,
+      };
+    }
+    const driver = D.drivers.find((x) => x.id === d.driver);
+    return {
+      worth: `<span class="num"><b>+${d.impact.toFixed(1)} pts</b> by day 90</span><span class="num"><b>$${d.costM.toFixed(1)}M</b> est. cost</span>`,
+      stats: [["by day 90", `+${d.impact.toFixed(1)} pts`], ["est. cost", `$${d.costM.toFixed(1)}M`], ["pts per $1M", perMillion(d).toFixed(1)]],
+      facts: [["Scope", d.scope], ["Owner", d.owner], ["Members", `${fmt(d.members)} · ${d.noShow}% forecast no-show`], ["Driver", driver.name]],
+      drafted: `AI-drafted · ${d.confidence} confidence`,
+      result: `+${d.impact.toFixed(1)} pts · $${d.costM.toFixed(1)}M`,
+    };
   }
 
   /* Reading order: what it is and how urgent. A closed step adds one line on what it's worth.
@@ -442,10 +477,9 @@
   function decisionItem(d, k) {
     const st = state.decisions[d.id];
     const open = d.id === openDecisionId();
-    const driver = D.drivers.find((x) => x.id === d.driver);
+    const figures = decisionFigures(d);
     const step =
       st === "pending" ? k + 1 : `<i class="ph-bold ${st === "approved" ? "ph-check" : "ph-minus"}"></i>`;
-    const worth = `<span class="num"><b>+${d.impact.toFixed(1)} pts</b> by day 90</span><span class="num"><b>$${d.costM.toFixed(1)}M</b> est. cost</span>`;
     const name = `<span id="decision-title-${d.id}">${d.title}</span>`;
     const title =
       st === "pending"
@@ -454,22 +488,22 @@
     const pair = ([term, value]) => `<div><dt>${term}</dt><dd class="num">${value}</dd></div>`;
     const detail = `
       <dl class="decision-stats">
-        ${[["by day 90", `+${d.impact.toFixed(1)} pts`], ["est. cost", `$${d.costM.toFixed(1)}M`], ["pts per $1M", perMillion(d).toFixed(1)]].map(pair).join("")}
+        ${figures.stats.map(pair).join("")}
       </dl>
       <dl class="decision-facts">
-        ${[["Scope", d.scope], ["Owner", d.owner], ["Members", `${fmt(d.members)} · ${d.noShow}% forecast no-show`], ["Driver", driver.name]].map(pair).join("")}
+        ${figures.facts.map(pair).join("")}
       </dl>
-      <p class="decision-meta"><span class="badge badge-ai"><i class="ph ph-sparkle" aria-hidden="true"></i>AI-drafted · ${d.confidence} confidence</span></p>
+      <p class="decision-meta"><span class="badge badge-ai"><i class="ph ph-sparkle" aria-hidden="true"></i>${figures.drafted}</span></p>
       <div class="decision-actions">
         <button class="btn btn-outline" data-action="decide" data-id="${d.id}" data-value="dismissed"><i class="ph ph-x" aria-hidden="true"></i>Dismiss</button>
         <button class="btn btn-primary" data-action="decide" data-id="${d.id}" data-value="approved"><i class="ph ph-check" aria-hidden="true"></i>Approve</button>
       </div>`;
     const body =
       st === "pending"
-        ? `<p class="decision-summary">${status(d.priority)}${open ? "" : worth}</p>${open ? detail : ""}`
+        ? `<p class="decision-summary">${status(d.priority)}${open ? "" : figures.worth}</p>${open ? detail : ""}`
         : `<div class="decision-result">
-             <span class="status ${st === "approved" ? "status-good" : ""}">${st === "approved" ? '<i class="ph-fill ph-circle" aria-hidden="true"></i>Approved' : "Dismissed"}</span>
-             <span class="decision-meta num">+${d.impact.toFixed(1)} pts · $${d.costM.toFixed(1)}M</span>
+             <span class="status ${st === "approved" ? "status-good" : ""}">${st === "approved" ? '<i class="ph-bold ph-check" aria-hidden="true"></i>Approved' : "Dismissed"}</span>
+             <span class="decision-meta num">${figures.result}</span>
              <button class="btn btn-ghost btn-sm" data-action="decide" data-id="${d.id}" data-value="pending">Undo</button>
            </div>`;
     return `
@@ -485,10 +519,11 @@
   /* Brings a decision (or the first one still open) into view and moves focus to it. */
   function showDecision(id) {
     if (id && state.decisions[id] === "pending") { state.openDecision = id; render(); }
+    else if (state.openDecision === "none") { state.openDecision = null; render(); } // asked to review, so open the top one
     const card = $("#decisions", root);
     if (!card) return;
     const item = (id && $(`#decision-${id}`, card)) || $(".decision.pending", card) || $(".decision", card);
-    if (wide.matches) {
+    if (wide.matches && !$(".action-rail.is-flowing", root)) {
       // The panel stays put; only nudge the page if it hasn't reached its resting spot yet.
       const rail = $(".action-rail", root);
       const offset = rail.getBoundingClientRect().top - parseFloat(getComputedStyle(rail).top);
@@ -504,6 +539,11 @@
   }
 
   /* ---------------- Proof point 1: drivers (replaces the 9-slice pie) ---------------- */
+  /* The selected view's icon is filled, so the choice shows by shape and not only by its edge. */
+  const viewButton = (view, icon, label) => {
+    const on = state.driverView === view;
+    return `<button aria-pressed="${on}" data-action="driver-view" data-value="${view}"><i class="${on ? "ph-fill" : "ph"} ${icon}" aria-hidden="true"></i><span class="sr-only">${label}</span></button>`;
+  };
   function driversCard() {
     const i = state.horizon;
     const nonReady = nonReadyAt(i);
@@ -571,8 +611,8 @@
         </div>
         <div class="card-actions">
           <div class="segmented segmented-neutral" role="group" aria-label="Display as">
-            <button aria-pressed="${state.driverView === "chart"}" data-action="driver-view" data-value="chart"><i class="ph ph-chart-bar-horizontal" aria-hidden="true"></i><span class="sr-only">Chart</span></button>
-            <button aria-pressed="${state.driverView === "table"}" data-action="driver-view" data-value="table"><i class="ph ph-table" aria-hidden="true"></i><span class="sr-only">Table</span></button>
+            ${viewButton("chart", "ph-chart-bar-horizontal", "Chart")}
+            ${viewButton("table", "ph-table", "Table")}
           </div>
           ${explainBtn("drivers")}
         </div>
@@ -611,7 +651,7 @@
     const control = (btnClass) =>
       decState === "pending"
         ? `<button class="btn ${btnClass}" data-action="goto" data-target="decisions" data-id="${dec.id}"><i class="ph ph-list-checks" aria-hidden="true"></i>Review in decision queue</button>`
-        : `<span class="status ${decState === "approved" ? "status-good" : ""}">${decState === "approved" ? '<i class="ph-fill ph-circle" aria-hidden="true"></i>Approved' : "Dismissed"}</span>`;
+        : `<span class="status ${decState === "approved" ? "status-good" : ""}">${decState === "approved" ? '<i class="ph-bold ph-check" aria-hidden="true"></i>Approved' : "Dismissed"}</span>`;
     const noAction = `<p class="eyebrow">Recommended action</p>
       <p>No pending decision. Program managers can bundle this into a service request.</p>`;
     const action = dec
@@ -681,12 +721,277 @@
     </div>`;
   }
 
-  /* ---------------- Unit commander (placeholder for build-out) ---------------- */
-  function unitView() {
+  /* ---------------- Unit commander ---------------- */
+  /* The card heading shared by the battalion's cards. */
+  const cardHead = (key, id, title, subtitle, badge = "", tools = "") => `
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" id="${id}">${title}${badge}</h2>
+        <p class="card-subtitle">${subtitle}</p>
+      </div>
+      ${tools}
+      <div class="card-actions">${explainBtn(key)}</div>
+    </div>`;
+  const aiBadge = (label) => ` <span class="badge badge-ai"><i class="ph ph-sparkle" aria-hidden="true"></i>${label}</span>`;
+
+  /* First look: ready today, and what happens by day 90 if nothing is approved. */
+  function unitHeroCard() {
+    const u = D.unit;
+    const target = D.enterprise.target;
+    const gap = u.readyToday - target;
+    const pending = u.decisions.filter((d) => state.decisions[d.id] === "pending").length;
+    const lo = 70, hi = 100;
+    const x = (v) => ((v - lo) / (hi - lo)) * 100;
     return `
-    <div class="page">
-      <div class="page-head"><div><h1>1-901st Infantry Battalion</h1><p>Army National Guard · Texas · 508 service members · Data as of ${D.asOf}</p></div></div>
-      <div class="card stub"><i class="ph ph-hammer" aria-hidden="true"></i><h2>Unit commander view</h2><p>Next in the build: hero, unit forecast, decisions for this battalion and the roster table, using the same components as the Agency leader view.</p></div>
+    <article class="card hero" aria-labelledby="unit-hero-title">
+      ${cardHead("unitReadiness", "unit-hero-title", "Unit readiness", "Medically ready today (MRC 1–2)")}
+      <div class="card-body hero-body">
+        <div class="hero-primary">
+          <span class="hero-value num">${pct(u.readyToday)}</span>
+          <div class="hero-context">
+            ${status(level(u.readyToday), `${Math.abs(gap).toFixed(1)} pts ${gap < 0 ? "below" : "above"} target`)}
+            <span class="muted">${u.sample}-member sample of ${u.members}</span>
+          </div>
+        </div>
+        <div>
+          <div class="meter" role="img" aria-label="Today ${pct(u.readyToday)}, target ${target}%">
+            <div class="meter-fill is-${level(u.readyToday)}" style="width:${x(u.readyToday)}%"></div>
+            <div class="meter-target" style="left:${x(target)}%"></div>
+          </div>
+          <div class="meter-scale"><span>${lo}%</span><span class="meter-target-label" style="left:${x(target)}%">Target ${target}%</span><span>${hi}%</span></div>
+        </div>
+        <section class="outlook" aria-labelledby="unit-outlook-title">
+          <h3 class="eyebrow" id="unit-outlook-title">If nothing is approved</h3>
+          <p class="hero-warning">${status(level(u.day90.none), `<span class="num">${pct(u.day90.none)}</span> by day 90`)}<span class="muted">${STATUS[level(u.day90.none)].label}, ${(target - u.day90.none).toFixed(1)} pts below target</span></p>
+        </section>
+        <button class="btn btn-primary hero-cta" data-action="goto" data-target="decisions"><i class="ph ph-list-checks" aria-hidden="true"></i>${pending ? `Review ${pending} decision${pending === 1 ? "" : "s"}` : "View decisions"}</button>
+      </div>
+    </article>`;
+  }
+
+  /* Day-90 comparison. Bars start at zero; the vertical line is the target. */
+  function unitImpactCard() {
+    const u = D.unit;
+    const target = D.enterprise.target;
+    const yours = unitAt90((s) => s === "approved");
+    const rest = unitAt90((s) => s !== "dismissed");
+    const dismissed = u.decisions.some((d) => state.decisions[d.id] === "dismissed");
+    const more = unitExtraMembers(rest);
+    const rows = [
+      { label: "Today", note: "Measured", value: u.readyToday },
+      { label: "Day 90, none approved", note: "Current path", value: u.day90.none },
+      { label: "Day 90, your approvals", note: "As the queue stands", value: yours, projected: true },
+      { label: dismissed ? "Day 90, rest approved" : "Day 90, all approved", note: "After expected no-shows", value: rest, projected: true },
+    ];
+    const ticks = [0, 25, 50, 75, 100];
+    return `
+    <article class="card" data-ai="true" aria-labelledby="unit-impact-title">
+      ${cardHead("unitForecast", "unit-impact-title", "Impact by day 90", "Medically ready, with and without approval", aiBadge("AI forecast"))}
+      <div class="card-body impact-body">
+        <div class="impact" style="--target:${target}%">
+          <ul class="impact-rows">
+            ${rows
+              .map(
+                (r) => `<li class="impact-row">
+                  <span class="impact-label">${r.label}<small>${r.note}</small></span>
+                  <span class="impact-track" aria-hidden="true">${ticks.map((t) => `<i class="impact-grid" style="left:${t}%"></i>`).join("")}<span class="impact-bar ${r.projected ? "is-projected" : ""}" style="width:${r.value}%"></span><i class="impact-target"></i></span>
+                  <span class="impact-value num">${status(level(r.value), `${pct(r.value)}<span class="sr-only"> ${STATUS[level(r.value)].label}</span>`)}</span>
+                </li>`
+              )
+              .join("")}
+          </ul>
+          <div class="impact-row impact-axis" aria-hidden="true"><span></span><span class="impact-ticks">${ticks.map((t) => `<span style="left:${t}%">${t}%</span>`).join("")}</span><span></span></div>
+        </div>
+        <div class="chart-legend"><span><span class="legend-line" style="background:var(--ink);height:12px;width:2px"></span>Target ${target}%</span><span>Status: ${status("good", "On track")} ${status("warning", "At risk")} ${status("critical", "Critical")}</span></div>
+        <p class="impact-takeaway">${
+          more
+            ? `${
+                !u.decisions.some((d) => state.decisions[d.id] === "pending")
+                  ? "Your approvals reach"
+                  : `Approving ${dismissed ? "what you haven't dismissed" : "everything outstanding"} reaches`
+              } <b>${pct(rest)}</b> by day 90, moving <b>${more} more members</b> to ready.`
+            : "With every decision dismissed, day 90 stays on the current path."
+        }</p>
+      </div>
+    </article>`;
+  }
+
+  function unitDecisionCard() {
+    const list = D.unit.decisions;
+    const pending = list.filter((d) => state.decisions[d.id] === "pending");
+    const done = list.length - pending.length;
+    return `
+    <article class="card queue" id="decisions" data-ai="true" aria-labelledby="dq-title">
+      ${cardHead("unitDecisions", "dq-title", "Decision queue", pending.length ? "For this battalion, most urgent first." : "Nothing waiting on you.", ` <span class="badge badge-brand">${pending.length} pending</span>`)}
+      <div class="queue-progress">
+        <span class="queue-track" aria-hidden="true"><span style="width:${(done / list.length) * 100}%"></span></span>
+        <span class="num">${done} of ${list.length} decided</span>
+      </div>
+      <ol class="decision-list">
+        ${list.map(decisionItem).join("")}
+      </ol>
+    </article>`;
+  }
+
+  function unitWatchCard() {
+    return `
+    <article class="card watch-card" data-ai="true" aria-labelledby="unit-watch-title">
+      ${cardHead("unitWatch", "unit-watch-title", "What to watch", "Generated from this view. Each item shows why it surfaced.", aiBadge("AI-surfaced"))}
+      <div class="watch-scroll" tabindex="0" role="region" aria-label="What to watch list">
+      <ul class="watch-list">
+        ${D.unit.watch
+          .map(
+            (w) => `<li class="watch ${STATUS[w.status].cls}">
+              <span class="status ${STATUS[w.status].cls}"><i class="ph-fill ${STATUS[w.status].icon}" aria-hidden="true"></i><span class="sr-only">${STATUS[w.status].label}:</span></span>
+              <div>
+                <h3>${w.title}</h3>
+                <p>${w.detail}</p>
+                <p class="watch-why"><b>Why:</b> ${w.why}</p>
+              </div>
+            </li>`
+          )
+          .join("")}
+      </ul>
+      </div>
+    </article>`;
+  }
+
+  /* The first rows are the ones needing attention: those about to lose ready status, then
+     those not ready today. The rest follow by risk, the order they're stored in. */
+  const ROSTER_VISIBLE = 5; // rows in view; the rest scroll
+  const isReady = (mrc) => mrc <= 2;
+
+  function rosterRows() {
+    const q = state.memberSearch.trim().toLowerCase();
+    return D.unit.roster.filter(
+      (m) =>
+        (state.memberColor === "all" || m.color === state.memberColor) &&
+        (!q || `${m.rank} ${m.name} ${m.subunit} ${m.id}`.toLowerCase().includes(q))
+    );
+  }
+
+  function rosterTable() {
+    const found = rosterRows();
+    if (!found.length) return `<p class="members-empty" role="status"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>No members match.</p>`;
+    const why = (kind) => D.unit.indicators.find((c) => c.status === kind).short;
+    const row = (m) => {
+      const next = (state.guided && m.guided) || m;
+      const was = next.mrc90 !== m.mrc90 ? `<small>was MRC ${m.mrc90}</small>` : "";
+      const wasRisk = next.risk !== m.risk ? `<small>was ${m.risk}%</small>` : "";
+      return `<tr>
+        <th scope="row"><span>${m.rank} ${m.name}</span><small>******${m.id} · ${m.subunit}</small></th>
+        <td>${status(m.color)}<small>MRC ${m.mrc} · ${why(m.color)}</small></td>
+        <td class="roster-items">${m.items || '<span class="muted">Nothing due</span>'}</td>
+        <td>${status(isReady(next.mrc90) ? "good" : "critical", `MRC ${next.mrc90}<span class="sr-only">, ${isReady(next.mrc90) ? "ready" : "not ready"}</span>`)}${was}</td>
+        <td class="right num">${next.risk === null ? '<span class="muted" title="Not ready today">—</span><span class="sr-only">Not ready today</span>' : `${next.risk}%${wasRisk}`}</td>
+        <td>${next.request || '<span class="muted">Not needed</span>'}</td>
+      </tr>`;
+    };
+    return `
+      <div class="roster-scroll" tabindex="0" role="region" aria-label="Service member list">
+        <table class="table roster">
+          <thead><tr>
+            <th scope="col">Member</th><th scope="col">Today</th><th scope="col">Needs attention</th>
+            <th scope="col">Day 90</th><th scope="col" class="right" title="90-day risk of MRC 3 or 4">Risk</th><th scope="col">Service request</th>
+          </tr></thead>
+          <tbody>${found.map(row).join("")}</tbody>
+        </table>
+      </div>
+      <p class="roster-foot num" role="status">${found.length} member${found.length === 1 ? "" : "s"}${found.length > ROSTER_VISIBLE ? ". Scroll the list to see all." : ""}</p>`;
+  }
+
+  /* Rows differ in height as text wraps, so the list is measured to end exactly after the fifth. */
+  function sizeRoster() {
+    const box = $(".roster-scroll", root);
+    if (!box) return;
+    box.style.maxHeight = "";
+    const last = box.querySelectorAll("tbody tr")[ROSTER_VISIBLE - 1];
+    if (!last || !last.offsetHeight || !last.nextElementSibling) return;
+    const height = last.getBoundingClientRect().bottom - box.querySelector("table").getBoundingClientRect().top;
+    box.style.maxHeight = `${Math.ceil(height + box.offsetHeight - box.clientHeight)}px`; // plus borders and any scrollbar
+  }
+
+  function unitMembersCard() {
+    const u = D.unit;
+    const ready90 = u.roster.filter((m) => isReady(((state.guided && m.guided) || m).mrc90)).length;
+    const count = (kind, label, n, title) =>
+      `<button class="count" data-action="member-color" data-value="${kind}" aria-pressed="${state.memberColor === kind}" title="${title}">${label}<span class="num">${n}</span></button>`;
+    const tools = `
+      <div class="members-tools">
+        <label class="search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span class="sr-only">Search service members</span><input type="search" placeholder="Search name, unit or DoD ID" value="${state.memberSearch.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" /></label>
+        <button class="btn btn-outline" data-action="new-request"><i class="ph ph-plus" aria-hidden="true"></i>New service request</button>
+      </div>`;
+    return `
+    <article class="card members-card" data-ai="true" aria-labelledby="unit-members-title">
+      ${cardHead("unitMembers", "unit-members-title", "My service members", `${pct(u.readyToday)} medically ready today. ${u.sample}-member sample of ${u.members}.`, ' <span class="badge">Sample members</span>', tools)}
+      <div class="card-body members-body">
+        <div class="counts" role="group" aria-label="Filter by indicator status">
+          ${count("all", "<span>All service members</span>", u.sample, "Show everyone in the sample")}
+          ${u.indicators.map((c) => count(c.status, `${status(c.status)}<small>${c.reason}</small>`, c.count, `${c.color}: ${c.means}`)).join("")}
+        </div>
+        <div class="members-bar">
+          <p class="members-outlook" role="status">Day 90 ${state.guided ? "with AI-guided action" : "on the current path"}: <b>${ready90} of ${u.sample} ready</b> (${pct((ready90 / u.sample) * 100)})</p>
+          <span class="members-note">${u.guidedNote}</span>
+          ${checkOption("guided", state.guided, "AI-guided action", u.guidedNote)}
+        </div>
+        <div id="roster">${rosterTable()}</div>
+      </div>
+    </article>`;
+  }
+
+  function unitNoShowCard() {
+    const u = D.unit;
+    return `
+    <article class="card" data-ai="true" aria-labelledby="unit-noshow-title">
+      ${cardHead("unitNoShow", "unit-noshow-title", "No-show forecast", "Expected no-shows and cancellations, by visit type", aiBadge("AI forecast"))}
+      <div class="card-body">
+        <ul class="noshow-list">
+          ${u.noShow
+            .map(
+              (n) => `<li class="noshow">
+                <span class="noshow-rate num">${n.rate}%</span>
+                <span class="noshow-label">${n.label}</span>
+                <span class="noshow-track" aria-hidden="true"><span style="width:${n.rate}%"></span></span>
+                <h3>${n.name}</h3>
+                <p>${n.detail}</p>
+              </li>`
+            )
+            .join("")}
+        </ul>
+        <p class="noshow-cost">${u.noShowCost}</p>
+      </div>
+    </article>`;
+  }
+
+  /* Same skeleton as the Agency leader view: answer, then signals, with decisions beside them. */
+  function unitView() {
+    const rail = wide.matches;
+    const queue = explainable("unitDecisions", unitDecisionCard());
+    const answer = `
+      <div class="grid-hero">
+        ${explainable("unitReadiness", unitHeroCard())}
+        ${explainable("unitForecast", unitImpactCard())}
+      </div>`;
+    const watch = explainable("unitWatch", unitWatchCard());
+    const rest = `
+      ${explainable("unitMembers", unitMembersCard())}
+      ${explainable("unitNoShow", unitNoShowCard())}`;
+    // What to watch sits under the queue. Two cards are too tall to pin, so this column scrolls
+    // with the page.
+    return `
+    <div class="page ${rail ? "has-rail" : ""}">
+      <div class="page-head">
+        <div>
+          <h1>${D.scopeNodes["1-901"].label}</h1>
+          <p>Army National Guard · Texas · ${D.unit.members} service members · Data as of ${D.asOf}</p>
+        </div>
+      </div>
+      ${
+        rail
+          ? `<div class="page-main">${answer}${rest}</div>
+             <div class="action-rail is-flowing">${queue}<div class="rail-fill">${watch}</div></div>`
+          : `${answer}${queue}${watch}${rest}`
+      }
     </div>`;
   }
 
@@ -905,8 +1210,15 @@
     if (state.page === "stub") body = stubView(D.scopeNodes[state.scope[state.scope.length - 1]]);
     else body = state.persona === "unit" ? unitView() : agencyView();
     root.className = [state.explain && "explain-on", state.focus && "focus-on"].filter(Boolean).join(" ");
+    const rosterAt = $(".roster-scroll", root)?.scrollTop || 0;
+    const watchAt = $(".watch-scroll", root)?.scrollTop || 0;
     root.innerHTML = header() + contextBar() + `<main>${body}</main>` + `<div class="focus-veil" data-action="close-focus"></div>` + sheet() + driverModal();
     drawTrend();
+    sizeRoster();
+    const roster = $(".roster-scroll", root);
+    if (roster) roster.scrollTop = rosterAt; // redraws keep your place in the member list
+    const watch = $(".watch-scroll", root);
+    if (watch) watch.scrollTop = watchAt;
     applyInert();
     const next = state.sheet ? $(".sheet .btn-icon") : target ? $(target, root) : null;
     next?.focus({ preventScroll: true });
@@ -936,6 +1248,7 @@
       case "persona": {
         const p = D.personas.find((x) => x.id === el.dataset.persona);
         state.persona = p.id; state.scope = [...p.scope]; state.page = "dashboard"; state.menu = null;
+        state.openDecision = null; // each queue starts with its top step open
         focusTarget = '[data-menu="avatar"]'; break;
       }
       case "horizon": state.horizon = +el.dataset.index; focusTarget = '[data-menu="horizon"]'; break;
@@ -944,9 +1257,15 @@
         state.revealProjection = state.scenario === "decisions";
         break;
       case "bundling": state.bundling = el.dataset.value; focusTarget = '[data-menu="bundle"]'; break;
+      case "guided": state.guided = !state.guided; break;
+      case "member-color":
+        state.memberColor = el.dataset.value;
+        $(".roster-scroll", root)?.scrollTo(0, 0); // a new list starts at the top
+        break;
+      case "new-request": showToast("Service requests aren't built yet", "ph-plus"); return;
       case "driver": state.driver = el.dataset.id; break;
       case "driver-view": state.driverView = el.dataset.value; break;
-      case "open-decision": state.openDecision = el.dataset.id; break;
+      case "open-decision": state.openDecision = openDecisionId() === el.dataset.id ? "none" : el.dataset.id; break;
       case "decide":
         state.decisions[el.dataset.id] = el.dataset.value;
         // Undo reopens that step; deciding moves the checklist on to the next pending one.
@@ -969,7 +1288,7 @@
         if (i === state.scope.length - 1 && state.page !== "stub") return;
         state.scope = state.scope.slice(0, i + 1);
         state.page = "dashboard";
-        state.persona = state.scope.length === 1 ? "agency" : state.persona;
+        if (state.scope.length === 1 && state.persona !== "agency") { state.persona = "agency"; state.openDecision = null; }
         if (state.scope.length > 1 && state.scope.length < 4) state.page = "stub";
         break;
       }
@@ -991,6 +1310,14 @@
     const hidden = step.offsetTop + step.offsetHeight - list.scrollTop - list.clientHeight;
     if (hidden > 0) list.scrollTop += Math.min(hidden, step.offsetTop - list.scrollTop);
   }
+
+  // Only the list is redrawn while typing, so the search box keeps focus and the caret.
+  root.addEventListener("input", (ev) => {
+    if (!ev.target.closest(".search")) return;
+    state.memberSearch = ev.target.value;
+    $("#roster", root).innerHTML = rosterTable();
+    sizeRoster();
+  });
 
   root.addEventListener("mouseover", (ev) => {
     const el = ev.target.closest("[data-tip]");
@@ -1017,11 +1344,13 @@
   $("#show-anyway").addEventListener("click", () => {
     document.documentElement.classList.add("allow-small");
     drawTrend(); // the chart couldn't measure itself while hidden
+    sizeRoster();
     $(".brand", root)?.focus({ preventScroll: true });
   });
   wide.addEventListener("change", () => render());
   let rt;
-  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawTrend, 120); });
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); sizeRoster(); }, 120); });
+  document.fonts?.ready.then(sizeRoster); // row heights settle once Inter has loaded
 
   render();
 })();

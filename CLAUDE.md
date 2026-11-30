@@ -32,7 +32,7 @@ This is an interview UX case study: a redesign of a multi-persona readiness dash
 ## Non-negotiables (details in BRIEF.md)
 - **Typography and icons:** Inter only, no serif. Phosphor icons only.
 - **One component system:** shadcn-style. Every new component uses the existing tokens.
-- **Accessibility:** status is always color + shape + label (critical = square, warning = triangle, good = circle).
+- **Accessibility:** status is always color + shape + label. Severity rises with the number of sides: on track = green triangle, at risk = amber square, critical = red pentagon.
 - **Data:** the data model and what each widget shows can't change. Only presentation can.
 - **Brand:** "Vantage Health", with an orange circle outline as the logo.
 - **Scope:** personas are Agency leader and Unit commander, with Service member (mobile + desktop) as a stretch goal. Proof-point order: pie chart (done) → tile row → roster table.

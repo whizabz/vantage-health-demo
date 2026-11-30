@@ -414,3 +414,122 @@ A running history of how this case study was built with Claude: the prompts used
 ### Prompt 58: Commit, then start the Unit commander view
 **What I asked:** Commit this much, then move to the Unit commander view.
 - Committed the Agency leader work (Prompts 3 onward since the last commit). Not pushed.
+- Built the **Unit commander view** (1-901st Infantry Battalion), replacing the placeholder. Layout choices are Claude's, pending review:
+  - Same skeleton as the Agency leader view. Left: **Unit readiness** and **Impact by day 90** side by side, then **What to watch**, **My service members** and **No-show forecast**. Right: the battalion's **Decision queue**, reusing the checklist. Narrow screens stack the queue after the first two cards.
+  - First look: ready today (91.7%, on track), then "If nothing is approved: 75.0% by day 90" in critical.
+  - Impact is a bar comparison (today, none approved, your approvals, all approved) with a 90% target line.
+  - Context bar shows Explain mode and Ask AI only. No Horizon or Projections: the source screen has figures for today and day 90 only.
+  - Data comes from the case-study screen. Wording changed in two places: "Needs approval" became "decision queue", and "Select the member to review the evidence" was removed (no member record yet).
+- Assumptions and gaps (nothing invented): 90% unit target; "your approvals" = 75.0% plus the expected gain of approved decisions, capped at 83.3%; "Included" shown as a forecast fact that follows Dismiss; the third decision and the member rows are missing; "3 bundled service requests" against two visible decisions; "AI-guided action" ticks but changes no figures.
+- Search and "New service request" are present; neither does anything beyond a message yet.
+- The source panel "Impact if approved vs. not, by service" is collapsed in the screenshot: only its three totals are known, so there is no per-service breakdown.
+
+### Prompt 59: Make up the member list
+**What I asked:** Can you make up the member list based on your best understanding?
+- Added 24 **sample** members to `data.js`. Only SSG Ortiz's name, ID, unit, MRC, 90-day risk and due items come from the case-study screens; everyone else is invented.
+- The sample agrees with the screen: 3 Red, 10 Amber, 11 Green; 22 of 24 ready today; 18 of 24 at day 90; 4 drop (3 Amber, 1 Red), 3 of them with no request underway; Ortiz has the highest risk. Checked by script.
+- Columns are Claude's design: member, today, needs attention, day 90, risk, service request. The list opens on 6 rows, with "Show all 24".
+- The Red, Amber, Green and total counts now filter the list; search works on name, unit or DoD ID.
+- **AI-guided action** now changes the list: day 90 goes from 18 to 20 of 24 ready (83.3%), matching the screen's fully approved figure. Which two members it saves, and all new risk figures, are invented.
+- A "Sample members" badge sits on the card.
+
+### Prompt 60: What to watch under the decision queue
+**What I asked:** Move What to watch below the decision queue.
+- **⚠ Course correction (changes Claude's layout from Prompt 58):** What to watch now sits in the right column under the Decision queue; on narrow screens it follows the queue. The left column is readiness, impact, members and no-show.
+- On the Unit commander view only, the right column now scrolls with the page, because two cards are too tall to pin. The queue no longer stays in view there; the Agency leader view is unchanged.
+
+### Prompt 61: Scrolling member list, five at a time
+**What I asked:** Make the member list scroll and show five at a time.
+- **⚠ Course correction (replaces "6 rows and Show all" from Prompt 59):** the list is a scrolling area that shows exactly 5 rows, with a pinned column header and a soft bottom edge. The "Show all" button is gone.
+- The height is measured from the fifth row, so wrapped text still shows five. Redraws keep the scroll position; changing the color filter returns to the top.
+
+### Prompt 62: Give Red, Amber and Green a meaning; put All first
+**What I asked:** Shouldn't red, amber and green mean something? And shouldn't the all-service-members filter come first?
+- Labels are now **Overdue**, **Due soon** and **Current**, with the same colors and shapes. The meanings are Claude's assumption; the case-study screen only says Red, Amber and Green.
+- The same words replace the color names in the member list, the decision's "Members" fact and two What to watch items. Hovering a filter, and its Explain formula, give the color and meaning.
+- **All service members** is now the first filter.
+
+### Prompt 63: Two meanings for one set of shapes (question)
+**What I asked:** The chart's shapes mean On track / At risk / Critical, while the member list's mean Overdue / Due soon / Current. (Then: the no-show forecast is a third.) Any recommendations?
+- Claude recommended one scale and its three words everywhere, a reason under them in the member list, and no status shapes on the no-show forecast.
+
+### Prompt 64: Shapes by number of sides (question)
+**What I asked:** Should shapes follow the number of sides (triangle, square, pentagon, hexagon, circle), leaving room for more levels?
+- Claude advised against it: hard to tell apart at 12px, the triangle usually means warning, the order has to be learned, and it changes a set rule. Showed the shapes at actual size.
+
+### Prompt 65: Adopt the side-count shapes in both views
+**What I asked:** Keep my idea, with color; drop levels 4, 5 and the circle; keep the text and let the number of sides show severity. (Then: do the same in the other view.)
+- **⚠ Course correction (overrides Claude's recommendation and the original shape rule):** On track = green triangle, At risk = amber square, Critical = red pentagon, in both views.
+- The member list now uses Critical / At risk / On track with the reason underneath; the no-show forecast has neutral bars and no status shapes.
+- Approved decisions show a check instead of the old circle.
+- Updated the shape rule in `CLAUDE.md` and `BRIEF.md`.
+- Fixed a bug from Prompt 61: hidden screen-reader text in the scrolling member list left a long blank area under the Unit commander page.
+
+### Prompt 66: Collapse every decision
+**What I asked:** Let all decisions in the queue collapse (one had to stay open); one can be open by default.
+- Selecting the open decision's title now closes it, in both views. The top pending one is still open by default and again after switching views.
+- Approving or dismissing still opens the next pending one; "Review decisions" reopens the top one if all are closed (Claude's calls).
+
+### Prompt 67: Lighter outline on the chart/table switch
+**What I asked:** (Selected the chart/table switch) Give it a light outline instead of the dark one.
+- **⚠ Course correction:** the selected view's edge now uses the light border token. Claude noted this lowers the selected state's contrast below 3:1.
+
+### Prompt 68: Filled icon for the selected view
+**What I asked:** Add a filled icon.
+- The selected view on the chart/table switch uses the filled version of its icon and keeps the light outline. This takes up Claude's suggestion from Prompt 67 for a clearer selected state.
+- Checked in the preview: the fill follows the selection both ways, with no errors.
+
+### Prompt 69: Status edge on the headline card, member tools in the title row
+**What I asked:** Bring back an outline on the main readiness card, light rather than dark, with a very light matching fill, so status shows at a glance: try red on the Agency view and green on the Unit view. Move the member search and New service request beside the ƒ button to save height.
+- **⚠ Course correction:** the status color returns to the headline card (the first prototype had a red top strip, later dropped in the redesign), now as a light full edge and faint fill. The color follows today's status, so it changes if the value does.
+- In Explain mode the edge turns gray like every other card's (Claude kept the earlier rule). The fill stays.
+- Flagged: the Unit card is green for today while day 90 is critical.
+- Search and New service request sit on the title row, and drop under the title when the card is narrower than 760px (Claude's call).
+- Checked at 1440, 1100 and 800 wide: search still filters and keeps focus; gray text on the tints is about 5.4:1.
+
+### Prompt 70: Outline only
+**What I asked:** Remove the tint; it adds too much noise.
+- **⚠ Course correction:** the faint fill from Prompt 69 is gone (I had asked for it, then dropped it on seeing it). The light status outline stays, the cards are white again and the day-90 boxes are beige as before.
+- Claude's suggestion of a light red tint on the Unit day-90 forecast was not taken up.
+- Checked in the preview: red outline on the Agency view, green on the Unit view, gray in Explain mode.
+
+### Prompt 71: Checkbox on the day-90 row
+**What I asked:** Move the AI-guided action checkbox to the other side of the "Day 90 on the current path" line, right-aligned with the table.
+- The checkbox now ends at the table's right edge, on the same row as the day-90 result.
+- Claude kept its explanatory note visible: to the left of the checkbox on a wide card, on a second right-aligned line when the card is narrower than 760px.
+- Checked at 1440 and 1100 wide: edges line up and ticking it still updates the count and list.
+
+### Prompt 72: No outline either
+**What I asked:** "Remove the tint" had also meant the outline.
+- Claude had read it as the fill only (Prompt 70). The status outline is now gone too, so both headline cards look like every other card, as they did before Prompt 69.
+- Member tools on the title row (Prompt 69) are unaffected.
+- Checked in the preview on both views.
+
+### Prompt 73: What to watch ends with the left column
+**What I asked:** Can What to watch end with the last card in the left column and scroll internally?
+- On the two-column layout it fills the right column down to the No-show forecast's bottom edge and scrolls inside, keeping the scroll position when the page redraws. It adds no height of its own, with a 360px floor (Claude's call).
+- When the left column is long, as at 1100px wide, every item fits and the card has space below the last one. Stacked layouts show the full list.
+- In Explain mode the two explanation panels end level, so the cards above them can differ slightly.
+- Checked at 1440, 1100 and 800 wide, with decisions open and collapsed.
+
+### Prompt 74: Back to the natural height
+**What I asked:** Revert to how it was before.
+- **⚠ Course correction:** the inner scroll from Prompt 73 is removed. What to watch shows every item at its natural height again, and the right column scrolls with the page.
+- Checked in the preview, with no errors.
+
+### Prompt 75: Cap What to watch only when it is too long
+**What I asked:** If the What to watch list is too long, end it where the last card on the left column ends; otherwise let it be as tall as it needs.
+- A short list keeps its natural height. A long one stops level with the No-show forecast and scrolls inside, keeping the scroll position when the page redraws.
+- If the space under the queue were very small, the card would keep up to 360px (Claude's call; not reached with the current data).
+- Fixed during testing: a list that fitted could still scroll slightly, so the scrollbar's space is now always held.
+- Checked: capped at 1440 wide with a decision open; natural at 1440 with all closed and at 1100; full list on stacked layouts.
+
+### Prompt 76: No shadow on scrolling areas
+**What I asked:** Remove the inner shadow that appears when cards scroll.
+- **⚠ Course correction:** the edge shadow and fade are gone from all four scrolling areas: the decision queue, the selected data group panel, What to watch and the member list.
+- Claude noted that with hidden scrollbars, a cut-off row is now the main sign there is more.
+- Checked in the preview on both views.
+
+### Prompt 77: Commit, then next steps
+**What I asked:** Commit what we have and move to the next steps.
+- Committed the Unit commander view and the refinements from Prompts 53–76 as one commit. Not pushed.

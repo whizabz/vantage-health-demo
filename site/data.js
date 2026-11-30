@@ -129,8 +129,133 @@ window.VH = {
       impact: 1.5, members: 512, noShow: 11, costM: 0.3, driver: "imm", confidence: "High" },
   ],
 
+  // Unit commander: 1-901st Infantry Battalion, taken from the case-study screen. Percentages are
+  // of the 24-member roster sample. The screen mentions three drafted requests but shows two.
+  unit: {
+    members: 508,
+    sample: 24,
+    readyToday: 91.7,
+    day90: { none: 75.0, approved: 83.3, moreMembers: 42 },
+    // The case-study screen says Red, Amber and Green. The meanings are our assumption.
+    indicators: [
+      { reason: "Overdue item", short: "overdue", color: "Red", status: "critical", count: 3, means: "a required item is overdue or missing" },
+      { reason: "Item due soon", short: "due soon", color: "Amber", status: "warning", count: 10, means: "an item falls due soon" },
+      { reason: "Nothing due", short: "none due", color: "Green", status: "good", count: 11, means: "nothing is due" },
+    ],
+    guidedNote: "Flagged members get bundled service requests and referral follow-up.",
+    /* SAMPLE DATA, invented for this prototype. The case-study screen has no member rows; only
+       SSG Ortiz's name, ID, unit, MRC, risk and due items come from it. The set is built to agree
+       with the screen: 3 Red, 10 Amber, 11 Green; 22 of 24 ready today; 4 more not ready by day 90
+       (3 of them Amber today, 3 with no request underway); 20 of 24 ready with AI-guided action.
+       Fields: rank, name, DoD ID ending, subunit, indicator color, MRC today, indicators needing
+       attention, MRC at day 90, 90-day risk of MRC 3 or 4 (null if already not ready), request. */
+    roster: [
+      ["SSG", "Daniel Ortiz", "4217", "2nd Plt, B Co", "warning", 1, "PHA, Dental (DRC 2), Immunization", 3, 68, "Orthopedic referral open", { mrc90: 3, risk: 52, request: "Referral follow-up" }],
+      ["SGT", "Alicia Moreno", "8052", "1st Plt, A Co", "warning", 2, "PHA, Dental (DRC 2)", 3, 61, "Drafted, not sent", { mrc90: 2, risk: 19, request: "Bundled request" }],
+      ["SPC", "Marcus Webb", "3391", "3rd Plt, C Co", "warning", 1, "Immunization, Hearing", 3, 57, "Drafted, not sent", { mrc90: 1, risk: 16, request: "Bundled request" }],
+      ["PFC", "Jordan Hale", "6674", "HHC", "critical", 2, "Dental, PHA", 3, 54, "Drafted, not sent", { mrc90: 3, risk: 31, request: "Bundled request" }],
+      ["SGT", "Priya Raman", "1128", "2nd Plt, A Co", "critical", 3, "PHA", 3, null, "Booked"],
+      ["CPL", "Andre Lucas", "9406", "1st Plt, C Co", "critical", 4, "Dental", 4, null, "Booked"],
+      ["1LT", "Hannah Cole", "2750", "HHC", "warning", 2, "Vision", 2, 29, "Booked"],
+      ["SSG", "Luis Herrera", "5583", "3rd Plt, A Co", "warning", 2, "Dental (DRC 2)", 2, 26, "None"],
+      ["SPC", "Mei Tanaka", "0942", "1st Plt, B Co", "warning", 1, "Immunization", 1, 22, "Booked"],
+      ["SGT", "Omar Haddad", "7316", "2nd Plt, C Co", "warning", 2, "Hearing", 2, 21, "None"],
+      ["PFC", "Kayla Dunn", "4869", "3rd Plt, B Co", "warning", 1, "HIV", 1, 18, "Booked"],
+      ["SPC", "Tyrell Banks", "1604", "1st Plt, A Co", "warning", 1, "NCAT", 1, 15, "None"],
+      ["CPL", "Ryan Novak", "8237", "2nd Plt, B Co", "warning", 1, "PHA", 1, 14, "Booked"],
+      ["SFC", "Carla Jimenez", "3058", "HHC", "good", 1, "", 1, 11, ""],
+      ["SPC", "Noah Fischer", "6492", "3rd Plt, C Co", "good", 1, "", 1, 9, ""],
+      ["PFC", "Aiden Park", "2175", "2nd Plt, A Co", "good", 1, "", 1, 9, ""],
+      ["SGT", "Renee Dupree", "7730", "1st Plt, B Co", "good", 2, "", 2, 8, ""],
+      ["2LT", "Samuel Okafor", "5941", "1st Plt, C Co", "good", 1, "", 1, 7, ""],
+      ["SPC", "Grace Lin", "0386", "3rd Plt, A Co", "good", 1, "", 1, 6, ""],
+      ["PV2", "Eli Ward", "9123", "2nd Plt, C Co", "good", 1, "", 1, 6, ""],
+      ["SSG", "Nadia Petrov", "4508", "HHC", "good", 1, "", 1, 5, ""],
+      ["SPC", "Diego Salas", "8861", "3rd Plt, B Co", "good", 1, "", 1, 4, ""],
+      ["PFC", "Hunter Boyd", "1397", "1st Plt, A Co", "good", 1, "", 1, 3, ""],
+      ["SGT", "Ivy Castillo", "6025", "2nd Plt, B Co", "good", 1, "", 1, 2, ""],
+    ].map(([rank, name, id, subunit, color, mrc, items, mrc90, risk, request, guided]) => ({ rank, name, id, subunit, color, mrc, items, mrc90, risk, request, guided })),
+    decisions: [
+      { id: "u1", priority: "critical", title: "Authorize a mobile dental event for 1-901st Infantry Battalion",
+        owner: "Battalion medical readiness NCO", expected: 8.3, ideal: 12.5, red: "3 of 8 members", noShow: 9 },
+      { id: "u2", priority: "warning", title: "Schedule a group PHA follow-up before the next drill",
+        owner: "Battalion surgeon", expected: 4.2, ideal: 4.2, red: "1 of 7 members", noShow: 13 },
+    ],
+    noShowCost: "A no-show costs three appointment opportunities: the missed visit, another member's lost slot, and the rebooking.",
+    noShow: [
+      { rate: 9, name: "Dental", detail: "Mobile event, unit-run and supervised during drill", label: "Lowest risk" },
+      { rate: 13, name: "PHA follow-up", detail: "Group event at drill, but not everyone in the room needs it", label: "Moderate risk" },
+      { rate: 26, name: "Virtual PHA follow-up", detail: "Highest risk, consistent with telehealth no-show trends", label: "Highest risk" },
+    ],
+    watch: [
+      { status: "critical", title: "4 members medically ready today, MRC 3 or 4 by day 90",
+        detail: "3 of them have no service request underway. Today's portal shows most of them as due soon, not overdue.",
+        why: "Individual forecast for each member of the roster sample." },
+      { status: "warning", title: "3 bundled service requests drafted",
+        detail: "Members with two or more indicators due within 60 days and nothing booked. Review them in the decision queue.",
+        why: "Same-visit bundling of PHA, dental, labs and immunizations." },
+      { status: "warning", title: "Indicators cluster in days 91–120",
+        detail: "20 unscheduled indicators fall due in that window. One group event before drill would close most of them.",
+        why: "Due dates across PHA, dental, HIV, immunization, hearing, vision and NCAT." },
+      { status: "warning", title: "3 DRC 2 members likely to progress to DRC 3",
+        detail: "DRC 3 at a mobilization station means a dental casualty. Early treatment keeps them deployable.",
+        why: "Progression model trained on prior DRC 2 to DRC 3 transitions." },
+      { status: "critical", title: "SSG Ortiz: nothing overdue today, highest 90-day risk",
+        detail: "Open orthopedic referral plus PHA and dental exam expiring together.",
+        why: "Highest risk score in the unit." },
+    ],
+  },
+
   // Explain-mode content: one consistent structure for every widget.
   explain: {
+    unitReadiness: {
+      title: "Unit readiness",
+      summary: "Share of the roster sample who are medically ready (MRC 1 or 2) today, with the day-90 outlook.",
+      formula: "readiness = members at MRC 1 or 2 ÷ members in sample\n\n91.7% = 22 ÷ 24",
+      ai: "Today's value is measured. Day-90 values come from the individual forecast for each member of the sample.",
+      aiTag: "Forecast model v3.2 · individual forecast",
+      sources: [["Individual readiness extract", "Nightly · 06:00"], ["Contract scheduling system", "Hourly"]],
+    },
+    unitForecast: {
+      title: "Impact by day 90",
+      summary: "Readiness today and at day 90: with no decisions approved, with your approvals, and with the rest approved too, after expected no-shows.",
+      formula: "day 90, none approved = 75.0%\nday 90, fully approved = 83.3%\n\nwith some approved = 75.0% + expected gain of those\n                     decisions, up to 83.3%\n\nA dismissed decision is left out.",
+      ai: "Each event's expected gain is reduced by its forecast no-show rate. Combined gains never exceed the fully approved forecast.",
+      aiTag: "Forecast model v3.2 · scenario simulation",
+      sources: [["Individual readiness extract", "Nightly · 06:00"], ["Historical no-show rates", "Weekly"]],
+    },
+    unitDecisions: {
+      title: "Decision queue",
+      summary: "AI-drafted actions for this battalion, most urgent first. Expected gain is net of no-shows; ideal assumes everyone attends.",
+      formula: "expected = gain after forecast no-shows and cancellations\nideal = gain if every booked member attends",
+      ai: "The bundling engine groups members with 2 or more indicators due within 60 days and nothing booked.",
+      aiTag: "Bundling engine · Balanced setting",
+      sources: [["Contract scheduling system", "Hourly"], ["Historical no-show rates", "Weekly"]],
+    },
+    unitWatch: {
+      title: "What to watch",
+      summary: "Items generated from this view. Each one says why it surfaced.",
+      formula: "surfaced when a forecast, due-date cluster or risk score\ncrosses its review rule",
+      ai: "Individual forecasts, due-date bundling and a dental progression model each raise their own items.",
+      aiTag: "Forecast model v3.2 · progression model",
+      sources: [["Individual readiness extract", "Nightly · 06:00"], ["Dental classification records", "Nightly"]],
+    },
+    unitMembers: {
+      title: "My service members",
+      summary: "Members in the roster sample: indicator status and MRC today, with the day-90 forecast. Member rows are sample data.",
+      formula: "Critical (red): a required item is overdue or missing\nAt risk (amber): an item falls due soon\nOn track (green): nothing is due\n\n3 + 10 + 11 = 24 members\n\nday 90 ready = members forecast at MRC 1 or 2 ÷ 24\ncurrent path    18 ÷ 24 = 75.0%\nAI-guided       20 ÷ 24 = 83.3%",
+      ai: "Today's status and MRC are measured. Day-90 MRC and risk are forecast for each member.",
+      aiTag: "Forecast model v3.2 · individual forecast",
+      sources: [["Individual readiness extract", "Nightly · 06:00"], ["Contract scheduling system", "Hourly"]],
+    },
+    unitNoShow: {
+      title: "No-show forecast by visit type",
+      summary: "Expected share of booked members who miss or cancel, for each way of delivering care.",
+      formula: "no-show rate = missed + cancelled ÷ booked",
+      ai: "The rate is forecast from past attendance for each visit format.",
+      aiTag: "Attendance model · by visit format",
+      sources: [["Historical no-show rates", "Weekly"]],
+    },
     readiness: {
       title: "Joint force readiness",
       summary: "Share of all assigned members who are MRC 1 or 2 (deployable) today. Projections apply the forecast model.",

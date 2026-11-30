@@ -23,7 +23,7 @@ The source of truth for any session or model that continues this work. Assignmen
 - One cohesive component system, using shadcn/ui or Base UI as the visual reference. Not a full component build, but every element must look like it comes from the same system: shared tokens, radii, spacing, states.
 - **Color:** keep the original beige page background. Orange is the one standard accent, used sparingly: brand ring, current selection, keyboard focus and Ask AI. Action buttons stay dark. Red, amber and green are for status only.
 - **Brand:** Vantage Health. The logo is a simple orange circle outline. The product name, "Readiness intelligence", sits beside it at the same type size.
-- **Accessibility:** every status pairs color with a shape (red square, amber triangle, green circle). Target WCAG 2.1 AA and Section 508.
+- **Accessibility:** every status pairs color, shape and a text label. The more sides, the more severe: green triangle (On track), amber square (At risk), red pentagon (Critical). The shapes mean status only; rates such as the no-show forecast carry none. Target WCAG 2.1 AA and Section 508.
 - **Status words:** one scale everywhere: Critical, At risk, On track. A fact label ("Misses target", "On pace") may replace the word when its shape agrees. For readiness: on track at or above the 90% target, critical under 85% (our assumption), at risk in between.
 - The data model and what each widget shows cannot change. Regrouping, progressive disclosure and changing chart form are allowed.
 - The design should feel *inspired by* the screenshots and read clearly as a redesign. It is not a pixel-perfect recreation.
@@ -35,7 +35,8 @@ The source of truth for any session or model that continues this work. Assignmen
 - Ask AI never floats. It is a bare sparkle icon (no button box) at the right end of the context bar, and opens a chat panel on the right that pushes the content left. Only the icon exists so far.
 - The projection is a single checkbox, "Projections", off by default. Checkbox labels name the thing, with no verb ("Explain mode", "Projections"). Off: the chart shows the current path and target. On: it adds the dotted "If decisions approved" line across all 120 days (the current path stays solid), and numbers at a future horizon use it. It never changes the horizon. The chart marks the selected day with a dotted orange vertical line. Ticking it draws the new line in from Today to Day 120 (about 1.2 s), then its labels; with reduced motion it just appears.
 - Approve and Dismiss are equal width, each with an icon. Dismiss is on the left, Approve on the right.
-- View selectors that only change the display (chart or table) select in neutral, not orange.
+- Cards stay neutral, the headline readiness card included: no status-colored outline or fill (tried and removed).
+- View selectors that only change the display (chart or table) select in neutral, not orange: a light outline, and the selected view's icon filled.
 - Charts show x and y axes with gridlines.
 - Projections and Explain mode are one checkbox component: box on the left, label on the right, orange with a tick when on. No toggle switches. Labels are text, including "Explain mode". A toast confirms Explain mode on and off. Explanations use no purple: every panel and icon is neutral, with a sparkle and "AI-assisted" on AI numbers. In Explain mode every card gets the same neutral gray edge. Purple is left only on the AI badges.
 - Toasts are black with white text, have a dismiss button, and close after 5 seconds, shown by a ring around the button.
@@ -45,7 +46,19 @@ The source of truth for any session or model that continues this work. Assignmen
 - The selected data group panel is exactly as tall as the chart or table beside it. Its content scrolls, the recommended action stays pinned, and an expand button opens it in a dialog.
 - Buttons that jump to the decision queue use the checklist icon.
 - The decision card has a "Bundling aggressiveness" dropdown (Conservative, Balanced, Aggressive) under its heading. Only Balanced has figures, so picking another changes the label only, with no on-screen note. Don't invent numbers for the others.
-- Information and action are separate. From 1024px wide, "Decision queue" is a card in its own right column that stays in view (trial); narrower screens stack it after the tiles. It reads as a checklist, one step open at a time, and every step leads with the decision's title.
+- Information and action are separate. From 1024px wide, "Decision queue" is a card in its own right column that stays in view (trial); narrower screens stack it after the tiles. It reads as a checklist with at most one step open: the top pending one by default, and it can be closed so all are collapsed. Every step leads with the decision's title.
+
+## Unit commander view
+- Same skeleton and components as the Agency leader view: Unit readiness and Impact by day 90, then My service members and No-show forecast. The right column holds the battalion's Decision queue with What to watch below it, and scrolls with the page (the Agency leader queue stays pinned). What to watch is as tall as its items; only when it would run past the last card on the left (No-show forecast) does it stop level with that card and scroll inside. Narrow screens stack the queue, then What to watch, after the first two cards.
+- No Horizon or Projections: the source screen gives today and day 90 only. The context bar shows Explain mode and Ask AI.
+- Data comes from the case-study screen (in `data.js`, `unit`). Missing and not to be invented: day 30, 60 and 120 values and the third decision.
+- **Member rows are sample data**, invented at the user's request (only SSG Ortiz's record comes from the source). They must keep agreeing with the screen's totals, and the card keeps its "Sample members" badge.
+- The member list scrolls inside its card, five rows in view under a pinned header.
+- "AI-guided action" sits on the day-90 result's row, right-aligned with the table; its note sits beside it, or under it on narrower cards.
+- Search and "New service request" sit on the member card's title row beside the ƒ button, dropping below the title when the card is narrow.
+- Member indicators use the same three words, with the reason underneath: Critical (overdue item), At risk (item due soon), On track (nothing due). Those reasons are an assumption to confirm. "All service members" is the first filter.
+- The member counts filter the list. "AI-guided action" shows the day-90 list with bundled requests (20 of 24 ready); it doesn't change the decision queue or the impact bars.
+- Assumptions to confirm: 90% unit target; readiness with some approvals is 75.0% plus their expected gain, capped at 83.3%.
 
 ## Output
 - The prototype lives in `site/` (index.html, styles.css, data.js, app.js). It's a project folder for GitHub Pages. Preview locally with `serve.ps1`.
