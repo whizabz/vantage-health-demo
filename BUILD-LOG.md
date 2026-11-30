@@ -612,3 +612,32 @@ A running history of how this case study was built with Claude: the prompts used
 - After the record closes, the row keeps the edge and "Last opened", without the fill.
 - Checked in the preview at 1440 and 800 wide, with no errors.
 - Committed the drill-down work (Prompts 81 to 89). Not pushed.
+
+### Prompt 90: Push
+**What I asked:** Push.
+- Pushed four commits to the private GitHub repo (up to `173bfeb`), with no divergence. They carry my personal email, as agreed.
+
+### Prompt 91: Clickable rows and a slide-over record
+**What I asked:** The whole member row should highlight on hover and open the details on click. Show the details in a slide-over drawer with an overlay behind it, wider if the content needs it.
+- **⚠ Course correction:** Claude's record beside the roster (in the right column, a narrow drawer under 1024px) is replaced by one 640px drawer over a dimmed page, at every width. It slides in and out, closes with ×, the overlay, Escape or Back, and keeps keyboard focus inside while open.
+- Every row now highlights and opens. Claude's call to confirm: members other than SSG Ortiz open the same drawer with their name, DoD ID and subunit and "Not built as part of this demo", matching the example regions.
+- Names are underlined only on row hover. The Decision queue and What to watch stay in place behind the drawer. The record's explanation sits along the drawer's foot.
+- Checked in the preview: mouse, keyboard, Back and Forward, the explain drawer on top, and widths 1440 and 768, with no errors. Not checked with a screen reader or with reduced motion on.
+
+### Prompt 92: Tidy the record's header
+**What I asked:** The drawer doesn't need the ƒ button, since the explanation is already at the bottom. Move the "AI-guided action" checkbox to the top, and drop the line "Flagged members get bundled service requests and referral follow-up."
+- **⚠ Course correction:** the ƒ button is gone from the record and "AI-guided action" sits in its place beside ×. The line under the old checkbox is removed.
+- The explanation now always shows along the drawer's foot. Until now it appeared only from the ƒ button or in Explain mode.
+- Claude's calls: the removed paragraph also held "The figures with it on are sample data", which moved into the record's "Formula and data sources" panel. The same "Flagged members…" line stays on the My service members card.
+- Fixed while testing: ticking the box in the drawer lost keyboard focus (a bug from Prompt 91).
+- Checked in the preview at 1440 and 768 wide, with no errors.
+
+### Prompt 93: Drop the "Last opened" label
+**What I asked:** (Selected the label on a member row) Drop the "Last opened" label.
+- **⚠ Course correction:** the visible label is gone. The orange edge alone now marks the row you came from.
+- Claude's calls: removed from the level lists too, so both mark a row the same way; screen readers still hear "Last opened". Rows no longer grow taller after you come back.
+- Checked on the member list and the Texas units list in the preview, with no errors.
+
+### Prompt 94: Push
+**What I asked:** Push.
+- Nothing was waiting on the branch, so Claude read this as commit and push: Prompts 90 to 93 (the slide-over record, its header and the dropped label) went up in one commit.

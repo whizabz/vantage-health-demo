@@ -23,6 +23,7 @@
     scope: ["enterprise"], // where you are: enterprise, component, region, unit, member
     cameFrom: null, // after going up, the row you came from is marked
     recordOpen: false, // the extract fields on a member record
+    recordEntering: false, // set only on the redraw that opens the drawer, so it slides in once
   };
 
   /* ---------------- helpers ---------------- */
@@ -36,6 +37,12 @@
   // The battalion, with or without a member record over it.
   const atUnit = () => depth() >= 4 && !isPlaceholder(here());
   const childIds = (id) => D.children[id] || [];
+  /* Every member in the battalion list can be opened; only some have a record in the data. */
+  const memberId = (m) => m.record || `m-${m.id}`;
+  const memberById = (id) => D.unit.roster.find((m) => memberId(m) === id);
+  D.unit.roster.forEach((m) => {
+    D.scopeNodes[memberId(m)] ||= { label: `${m.rank} ${m.name.split(" ").pop()}`, level: "Service member" };
+  });
   /* Readiness and member count for a level, or null where the case study gives none. */
   const readinessOf = (id) =>
     id === "enterprise" ? D.enterprise.readiness.current[0]
@@ -170,8 +177,9 @@
   }
 
   /* A view option in the context bar: checkbox on the left, label on the right. */
-  const checkOption = (action, checked, label, title) =>
-    `<button class="check" role="checkbox" aria-checked="${checked}" data-action="${action}" title="${title}"><span class="check-box" aria-hidden="true"><i class="ph-bold ph-check"></i></span>${label}</button>`;
+  // `key` tells apart two checkboxes with the same action, so focus returns to the right one.
+  const checkOption = (action, checked, label, title, key = "") =>
+    `<button class="check" role="checkbox" aria-checked="${checked}" data-action="${action}" ${key ? `data-key="${key}"` : ""} title="${title}"><span class="check-box" aria-hidden="true"><i class="ph-bold ph-check"></i></span>${label}</button>`;
 
   /* The path is a row of dropdowns, one per level, indexed by its place in `state.scope`. Each
      keeps its level label; until something is picked it reads "All …", which is also the way back
@@ -267,7 +275,7 @@
     };
     const options = below(parent);
     const footer = member
-      ? "Only SSG Ortiz's record opens in this demo"
+      ? "Only SSG Ortiz's record is built in this demo"
       : anyFigure(options) ? `Target ${D.enterprise.target}% · Critical under ${CRITICAL_BELOW}%` : "";
     return `
     <div class="menu" role="menu" aria-label="${plural}" style="left:0; top:calc(100% + 6px)">
@@ -853,7 +861,7 @@
         <button class="level-row ${from ? "is-from" : ""}" data-action="drill" data-id="${child}" data-row="${child}">
           <span class="level-name"><strong>${D.scopeNodes[child].label}</strong>
             <small>${membersLine(child)}${child === "1-901" ? ` · readiness from a ${D.unit.sample}-member sample` : ""}</small>
-            ${from ? '<span class="from-mark">Last opened</span>' : ""}
+            ${from ? '<span class="sr-only">Last opened</span>' : ""}
           </span>
           ${levelFigure(child)}
           <i class="ph ph-caret-right" aria-hidden="true"></i>
@@ -1082,14 +1090,12 @@
       const was = next.mrc90 !== m.mrc90 ? `<small>was MRC ${m.mrc90}</small>` : "";
       const wasRisk = next.risk !== m.risk ? `<small>was ${m.risk}%</small>` : "";
       const name = `<span>${m.rank} ${m.name}</span>`;
-      const open = m.record && here() === m.record;
-      const from = m.record && state.cameFrom === m.record;
-      return `<tr class="${open ? "is-open" : from ? "is-from" : ""}">
-        <th scope="row">${
-          m.record
-            ? `<button class="member-link" data-action="open-member" data-id="${m.record}" data-key="roster" aria-expanded="${Boolean(open)}">${name}<i class="ph ph-caret-right" aria-hidden="true"></i></button>`
-            : name
-        }<small>******${m.id} · ${m.subunit}</small>${from ? '<small class="from-mark">Last opened</small>' : ""}</th>
+      const id = memberId(m);
+      const open = here() === id;
+      const from = state.cameFrom === id;
+      // The whole row opens the record; the name is the keyboard's way in.
+      return `<tr class="${open ? "is-open" : from ? "is-from" : ""}" data-action="open-member" data-id="${id}">
+        <th scope="row"><button class="member-link" data-action="open-member" data-id="${id}" data-key="roster" aria-haspopup="dialog">${name}<i class="ph ph-caret-right" aria-hidden="true"></i></button><small>******${m.id} · ${m.subunit}</small>${from ? '<span class="sr-only">Last opened</span>' : ""}</th>
         <td>${status(m.color)}<small>MRC ${m.mrc} · ${why(m.color)}</small></td>
         <td class="roster-items">${m.items || '<span class="muted">Nothing due</span>'}</td>
         <td>${status(isReady(next.mrc90) ? "good" : "critical", `MRC ${next.mrc90}<span class="sr-only">, ${isReady(next.mrc90) ? "ready" : "not ready"}</span>`)}${was}</td>
@@ -1107,7 +1113,7 @@
           <tbody>${found.map(row).join("")}</tbody>
         </table>
       </div>
-      <p class="roster-foot num" role="status">${found.length} member${found.length === 1 ? "" : "s"}${found.length > ROSTER_VISIBLE ? ". Scroll the list to see all." : ""}${found.some((m) => m.record) ? " Only SSG Ortiz's record opens." : ""}</p>`;
+      <p class="roster-foot num" role="status">${found.length} member${found.length === 1 ? "" : "s"}${found.length > ROSTER_VISIBLE ? ". Scroll the list to see all." : ""}${found.some((m) => m.record) ? " Only SSG Ortiz's record is built." : ""}</p>`;
   }
 
   /* Rows differ in height as text wraps, so the list is measured to end exactly after the fifth. */
@@ -1174,10 +1180,29 @@
   }
 
   /* ---------------- Member record ---------------- */
-  /* The deepest level opens beside the battalion, so the list you came from stays in view. */
+  const closeRecordBtn = `<button class="btn btn-ghost btn-icon" data-action="close-member" data-key="drawer" aria-label="Close record" title="Close record"><i class="ph ph-x" aria-hidden="true"></i></button>`;
+
+  /* A member the case study lists but gives no record for. */
+  const memberStub = (m) => `
+    <article class="card member-card" aria-labelledby="member-title">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="member-title">${m.rank} ${m.name}</h2>
+          <p class="card-subtitle">DoD ID ******${m.id} · ${m.subunit}</p>
+        </div>
+        <div class="card-actions">${closeRecordBtn}</div>
+      </div>
+      <div class="member-scroll">
+        <div class="placeholder">
+          <i class="ph ph-barricade" aria-hidden="true"></i>
+          <h3>Not built as part of this demo</h3>
+        </div>
+      </div>
+    </article>`;
+
   function memberCard(id) {
     const r = D.records[id];
-    const row = D.unit.roster.find((m) => m.record === id);
+    const row = memberById(id);
     const next = (state.guided && row.guided) || row;
     const ready = isReady(next.mrc90);
     const count = (kind) => r.indicators.filter((i) => i.status === kind).length;
@@ -1198,8 +1223,8 @@
           <p class="card-subtitle">${r.detail}</p>
         </div>
         <div class="card-actions">
-          ${explainBtn("record")}
-          <button class="btn btn-ghost btn-icon" data-action="close-member" aria-label="Close record" title="Close record"><i class="ph ph-x" aria-hidden="true"></i></button>
+          ${checkOption("guided", state.guided, "AI-guided action", D.unit.guidedNote, "drawer")}
+          ${closeRecordBtn}
         </div>
       </div>
       <div class="member-scroll" tabindex="0" role="region" aria-label="Record details">
@@ -1211,8 +1236,6 @@
             <div><dt>At day 90</dt><dd>${status(ready ? "good" : "critical", `MRC ${next.mrc90}`)}<small>${ready ? "Ready" : "Not ready"}</small></dd></div>
           </dl>
           <dl class="member-request"><dt>Service request</dt><dd>${next.request}</dd></dl>
-          ${checkOption("guided", state.guided, "AI-guided action", D.unit.guidedNote)}
-          <p class="member-note">${D.unit.guidedNote}${state.guided ? " The figures with it on are sample data." : ""}</p>
         </section>
         <section aria-labelledby="indicators-title">
           <h3 id="indicators-title">Medical readiness indicators</h3>
@@ -1233,14 +1256,21 @@
     </article>`;
   }
 
-  /* On narrow screens the record is a drawer over the right edge. */
-  const memberDrawer = () =>
-    depth() === 5 && !wide.matches ? `<div class="member-drawer">${explainable("record", memberCard(here()))}</div>` : "";
+  /* The record slides over the battalion page, which waits behind an overlay. */
+  function memberDrawer() {
+    if (depth() !== 5) return "";
+    const id = here();
+    const entering = state.recordEntering ? "is-entering" : "";
+    return `
+    <div class="scrim open member-scrim ${entering}" data-action="dismiss-member"></div>
+    <aside class="member-sheet ${entering}" role="dialog" aria-modal="true" aria-labelledby="member-title">
+      ${D.records[id] ? explainable("record", memberCard(id)) : memberStub(memberById(id))}
+    </aside>`;
+  }
 
   /* Same skeleton as the Agency leader view: answer, then signals, with decisions beside them. */
   function unitView() {
     const rail = wide.matches;
-    const member = depth() === 5 ? here() : null;
     const queue = explainable("unitDecisions", unitDecisionCard());
     const answer = `
       <div class="grid-hero">
@@ -1252,10 +1282,8 @@
       ${explainable("unitMembers", unitMembersCard())}
       ${explainable("unitNoShow", unitNoShowCard())}`;
     // What to watch sits under the queue. Two cards are too tall to pin, so this column scrolls
-    // with the page. An open member record takes the column over and stays in view.
-    const side = member
-      ? `<div class="action-rail is-member">${explainable("record", memberCard(member))}</div>`
-      : `<div class="action-rail is-flowing">${queue}<div class="rail-fill">${watch}</div></div>`;
+    // with the page.
+    const side = `<div class="action-rail is-flowing">${queue}<div class="rail-fill">${watch}</div></div>`;
     return `
     <div class="page ${rail ? "has-rail" : ""}">
       <div class="page-head">
@@ -1439,6 +1467,7 @@
     const hold = (el) => { el.inert = true; el.dataset.held = ""; };
     if (state.sheet) { root.querySelectorAll(":scope > :not(.sheet):not(.scrim)").forEach(hold); return; }
     if (state.modal) { root.querySelectorAll(":scope > :not(.modal):not(.modal-scrim)").forEach(hold); return; }
+    if (depth() === 5) { root.querySelectorAll(":scope > :not(.member-sheet):not(.member-scrim)").forEach(hold); return; }
     if (!state.focus) return;
     for (let node = $(`[data-card="${state.focus}"]`, root); node && node !== root; node = node.parentElement) {
       [...node.parentElement.children].filter((el) => el !== node && !el.matches(overlay)).forEach(hold);
@@ -1484,20 +1513,10 @@
     drawTrend();
     sizeRoster();
     keepMenuInView();
-    placeDrawer();
     BOXES.forEach((s) => { const box = $(s, root); if (box) box.scrollTop = boxAt[s] || 0; });
     applyInert();
     const next = state.sheet ? $(".sheet .btn-icon") : target ? $(target, root) : null;
     next?.focus({ preventScroll: true });
-  }
-
-  /* The record drawer starts under the path, so every dropdown stays usable beside it, and rises
-     to the header as the page scrolls. */
-  function placeDrawer() {
-    const drawer = $(".member-drawer", root);
-    if (!drawer) return;
-    const header = $(".app-header", root).offsetHeight;
-    drawer.style.top = `${Math.max(header, $(".context-bar", root).getBoundingClientRect().bottom)}px`;
   }
 
   /* A level menu opens under its dropdown; near the right edge it moves left to fit. */
@@ -1517,7 +1536,8 @@
     const scope = ["enterprise"];
     if (first === "enterprise") {
       for (const id of ids) {
-        if (!childIds(scope[scope.length - 1]).includes(id)) break;
+        const parent = scope[scope.length - 1];
+        if (!childIds(parent).includes(id) && !(parent === "1-901" && memberById(id))) break;
         scope.push(id);
       }
     }
@@ -1526,6 +1546,19 @@
 
   const scrollAt = {}; // page position of each level, so going up returns to the same spot
   let memberOpener = ""; // control to return to when the record closes
+  const RECORD_CLOSE = '[data-action="close-member"][data-key="drawer"]';
+
+  /* The closed drawer is put back, out of reach, just long enough to slide away. */
+  function slideOut(parts) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    parts.forEach((el) => {
+      el.classList.remove("is-entering");
+      el.classList.add("is-leaving");
+      el.inert = true;
+      el.addEventListener("animationend", (ev) => { if (ev.target === el) el.remove(); });
+      root.append(el);
+    });
+  }
 
   /* `fresh` is a jump (persona switch, brand link): nothing is marked as where you came from. */
   function go(next, { push = true, fresh = false } = {}) {
@@ -1544,8 +1577,16 @@
     if (push) history.pushState({ persona: state.persona, record: record && !up }, "", `#/${pathOf(next)}`);
     hideTip();
     if (record) {
-      if (up) render(memberOpener || `[data-action="open-member"][data-id="${from[4]}"]`);
-      else { boxAt[".member-scroll"] = 0; render('[data-action="close-member"]'); }
+      if (up) {
+        const drawer = [...root.querySelectorAll(".member-scrim, .member-sheet")];
+        render(memberOpener || `.member-link[data-id="${from[4]}"]`);
+        slideOut(drawer);
+      } else {
+        boxAt[".member-scroll"] = 0;
+        state.recordEntering = true;
+        render(RECORD_CLOSE);
+        state.recordEntering = false;
+      }
       return;
     }
     render();
@@ -1653,11 +1694,14 @@
         }
         go(next); return;
       }
-      case "open-member":
-        if (here() === el.dataset.id) { closeMember(); return; }
-        memberOpener = focusTarget;
+      case "open-member": {
+        const row = el.tagName === "TR";
+        if (row && String(window.getSelection())) return; // selecting text in a row isn't a click
+        memberOpener = row ? `.member-link[data-id="${el.dataset.id}"]` : focusTarget;
         go([...state.scope.slice(0, 4), el.dataset.id]); return;
-      case "close-member": closeMember(); return;
+      }
+      case "close-member":
+      case "dismiss-member": closeMember(); return;
       case "record": state.recordOpen = !state.recordOpen; break;
     }
     render(focusTarget);
@@ -1711,13 +1755,12 @@
   });
   wide.addEventListener("change", () => render());
   let rt;
-  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); sizeRoster(); placeDrawer(); }, 120); });
-  window.addEventListener("scroll", placeDrawer, { passive: true });
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); sizeRoster(); }, 120); });
   document.fonts?.ready.then(sizeRoster); // row heights settle once Inter has loaded
 
   history.scrollRestoration = "manual"; // go() places the page itself
   state.persona = history.state?.persona || state.persona;
   state.scope = scopeFromAddress();
   history.replaceState({ persona: state.persona }, "", `#/${pathOf(state.scope)}`);
-  render();
+  render(depth() === 5 ? RECORD_CLOSE : undefined);
 })();

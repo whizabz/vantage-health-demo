@@ -291,7 +291,7 @@ window.VH = {
       title: "Member record",
       summary: "One member's readiness today, the forecast at day 90, each medical readiness indicator, and the fields behind them.",
       formula: "risk = forecast chance of MRC 3 or 4\n       within 90 days\n\nready = MRC 1 or 2",
-      ai: "Today's MRC, indicators and fields are measured. Day-90 MRC and risk are forecast for this member.",
+      ai: "Today's MRC, indicators and fields are measured. Day-90 MRC and risk are forecast for this member. The figures with AI-guided action on are sample data.",
       aiTag: "Forecast model v3.2 · individual forecast",
       sources: [["Individual readiness extract", "Nightly · 06:00"], ["Dental classification records", "Nightly"]],
     },

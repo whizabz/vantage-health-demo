@@ -800,9 +800,8 @@ html:has(.modal) { overflow: hidden; }
 .level-name small { font-size: var(--text-xs); color: var(--ink-3); }
 .level-row .menu-figure { display: grid; justify-items: end; font-size: var(--text-sm); }
 .level-row .menu-figure small { font-size: var(--text-xs); color: var(--ink-3); }
-/* Where you came from, after going up: an orange edge and the words. */
+/* Where you came from, after going up: an orange edge (screen readers hear "Last opened"). */
 .level-row.is-from, .table.roster tbody tr.is-from > th { box-shadow: inset 3px 0 0 var(--brand-strong); }
-.level-name .from-mark, .table.roster small.from-mark { display: block; font-size: 11px; font-weight: 600; color: var(--ink); }
 .hero-missing { margin: 0; font-size: var(--text-xl); font-weight: 600; color: var(--ink-3); }
 .level-note { margin: 0; font-size: var(--text-sm); color: var(--ink-3); }
 .queue-empty { margin: 14px 0 0; padding: 16px 20px; border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-3); }
@@ -810,17 +809,20 @@ html:has(.modal) { overflow: hidden; }
 /* ---------- Example levels: not built in this demo ---------- */
 .placeholder { display: grid; justify-items: center; gap: 8px; padding: 56px 24px; text-align: center; }
 .placeholder > .ph { font-size: 28px; color: var(--ink-3); }
-.placeholder h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.placeholder h2, .placeholder h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
 
 /* ---------- Member record ---------- */
 .watch-open, .member-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; text-align: left; font-weight: 600; cursor: pointer; }
 .watch-open { margin-top: 8px; font-size: var(--text-xs); }
 .watch-open:hover { text-decoration: underline; text-underline-offset: 3px; }
-.member-link span { text-decoration: underline; text-decoration-color: var(--ink-4); text-underline-offset: 3px; }
-.member-link:hover span { text-decoration-color: currentColor; }
+/* The whole roster row opens a record, so the row lights up and the name underlines with it. */
+.table.roster tbody tr { cursor: pointer; }
+.table.roster tbody tr:hover > *, .table.roster tbody tr:has(.member-link:focus-visible) > * { background: var(--surface-3); }
+.member-link span { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+.table.roster tbody tr:hover .member-link span { text-decoration-color: currentColor; }
 .member-link .ph { color: var(--ink-3); font-size: 12px; }
 .member-card { display: flex; flex-direction: column; overflow: hidden; }
-.member-card .card-actions { display: flex; gap: 4px; align-items: center; }
+.member-card .card-actions { display: flex; gap: 16px; align-items: center; }
 .member-scroll {
   position: relative; /* keeps the screen-reader text inside the record */
   min-height: 0; overflow-y: auto; margin-top: 14px; border-top: 1px solid var(--border); scrollbar-width: thin;
@@ -851,12 +853,32 @@ html:has(.modal) { overflow: hidden; }
 .record-fields div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: var(--text-xs); }
 .record-fields dt { color: var(--ink-3); }
 .record-fields dd { margin: 0; }
-/* Narrow screens: a drawer under the path (placeDrawer sets its top), with the list showing beside it. */
-.member-drawer { position: fixed; top: var(--header-h); right: 0; bottom: 0; z-index: 29; width: min(400px, 100vw); padding: 12px; display: flex; flex-direction: column; }
-.member-drawer .explainable { min-height: 0; }
-.member-drawer .explainable > :first-child { flex: 0 1 auto; min-height: 0; box-shadow: var(--shadow-lg); }
-.member-drawer .explain-tab { flex-shrink: 0; }
-.member-drawer:has(.is-focused) { z-index: 46; }
+/* The record is a slide-over drawer above an overlay. It sits under the explain drawer (50). */
+.member-scrim { z-index: 47; }
+.member-sheet {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 48; width: min(640px, calc(100vw - 48px));
+  display: flex; flex-direction: column; background: var(--surface); box-shadow: var(--shadow-lg);
+}
+.member-sheet .explainable { flex: 1; min-height: 0; transform: none; }
+.member-sheet .member-card { flex: 1 1 auto; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+.member-sheet .member-scroll { flex: 1; }
+.member-sheet .card-header { padding: 20px 24px 0; }
+.member-sheet .member-scroll > section { padding: 20px 24px; }
+.member-sheet .record-fields div { grid-template-columns: 160px minmax(0, 1fr); }
+.member-sheet .member-request { margin: 0; }
+/* The explanation is always along the drawer's foot, so the record needs no ƒ button. */
+.member-sheet .explainable .explain-tab { grid-template-rows: 1fr; visibility: visible; flex-shrink: 0; margin: 0; transition: none; }
+.member-sheet .explainable .explain-panel { padding: 16px 24px; border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+html:has(.member-sheet:not(.is-leaving)) { overflow: hidden; scrollbar-gutter: stable; }
+.member-scrim.is-leaving, .member-sheet.is-leaving { pointer-events: none; }
+@keyframes drawer-slide { from { transform: translateX(100%); } }
+@keyframes drawer-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .member-sheet.is-entering { animation: drawer-slide .24s ease; }
+  .member-scrim.is-entering { animation: drawer-fade .24s ease; }
+  .member-sheet.is-leaving { animation: drawer-slide .2s ease reverse forwards; }
+  .member-scrim.is-leaving { animation: drawer-fade .2s ease reverse forwards; }
+}
 
 .prose { max-width: 720px; }
 .prose h2 { font-size: var(--text-lg); font-weight: 600; margin: 24px 0 8px; }
