@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Vantage Health · Readiness intelligence</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f26522'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23ff612b' stroke-width='6'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,6 +14,13 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Shown instead of the app on small screens (see styles.css, "Small screens"). -->
+  <main class="small-screen">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>Please use a desktop</h1>
+    <p>Vantage Health is designed for larger screens. Open it on a desktop or laptop, or make this window wider.</p>
+    <button class="btn btn-outline" id="show-anyway">Show it anyway</button>
+  </main>
   <div id="app"></div>
   <script src="data.js"></script>
   <script src="app.js"></script>

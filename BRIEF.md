@@ -3,8 +3,8 @@
 The source of truth for any session or model that continues this work. Assignment PDF: `UIUX_Redesign_Case_Study.pdf`.
 
 ## Context
-- An interview case study, due for an interview on Monday or Tuesday (Nov 30 to Dec 1, 2026).
-- Presentation format: a live walkthrough or a recorded Loom. No written write-up.
+- An interview case study. The call is **Tuesday, Dec 1, 2026**; work time runs until about **4 p.m.** that day.
+- Presentation format: a live walkthrough or a recorded Loom. It won't be submitted as a written-only write-up; the rationale and test plan accompany the walkthrough.
 - The product is "Vantage Health," an AI readiness-intelligence dashboard for a federal health agency tracking reserve-component (Guard/Reserve) medical readiness.
 
 ## Scope
@@ -21,14 +21,31 @@ The source of truth for any session or model that continues this work. Assignmen
 - **Inter only.** No serif typefaces anywhere. This is a deliberate redesign decision.
 - **Phosphor icons** for every icon.
 - One cohesive component system, using shadcn/ui or Base UI as the visual reference. Not a full component build, but every element must look like it comes from the same system: shared tokens, radii, spacing, states.
-- **Brand:** Vantage Health. The logo is a simple orange circle.
+- **Color:** keep the original beige page background. Orange is the one standard accent, used sparingly: brand ring, current selection, keyboard focus and Ask AI. Action buttons stay dark. Red, amber and green are for status only.
+- **Brand:** Vantage Health. The logo is a simple orange circle outline. The product name, "Readiness intelligence", sits beside it at the same type size.
 - **Accessibility:** every status pairs color with a shape (red square, amber triangle, green circle). Target WCAG 2.1 AA and Section 508.
+- **Status words:** one scale everywhere: Critical, At risk, On track. A fact label ("Misses target", "On pace") may replace the word when its shape agrees. For readiness: on track at or above the 90% target, critical under 85% (our assumption), at risk in between.
 - The data model and what each widget shows cannot change. Regrouping, progressive disclosure and changing chart form are allowed.
 - The design should feel *inspired by* the screenshots and read clearly as a redesign. It is not a pixel-perfect recreation.
 
 ## Interaction decisions
 - The **persona switcher** and the **level/altitude selector** (both demo affordances) move into an **avatar menu**, top right.
 - Explain mode stays (the PDF lists it under "what's working"). It replaces the scattered "i" icons as the explainability pattern.
+- Every card has a circular function (ƒ) button at its top right that explains that card only, lifting it while the rest of the page blurs. It is sized like an info icon: an 18px circle in a 24px target.
+- Ask AI never floats. It is a bare sparkle icon (no button box) at the right end of the context bar, and opens a chat panel on the right that pushes the content left. Only the icon exists so far.
+- The projection is a single checkbox, "Projections", off by default. Checkbox labels name the thing, with no verb ("Explain mode", "Projections"). Off: the chart shows the current path and target. On: it adds the dotted "If decisions approved" line across all 120 days (the current path stays solid), and numbers at a future horizon use it. It never changes the horizon. The chart marks the selected day with a dotted orange vertical line. Ticking it draws the new line in from Today to Day 120 (about 1.2 s), then its labels; with reduced motion it just appears.
+- Approve and Dismiss are equal width, each with an icon. Dismiss is on the left, Approve on the right.
+- View selectors that only change the display (chart or table) select in neutral, not orange.
+- Charts show x and y axes with gridlines.
+- Projections and Explain mode are one checkbox component: box on the left, label on the right, orange with a tick when on. No toggle switches. Labels are text, including "Explain mode". A toast confirms Explain mode on and off. Explanations use no purple: every panel and icon is neutral, with a sparkle and "AI-assisted" on AI numbers. In Explain mode every card gets the same neutral gray edge. Purple is left only on the AI badges.
+- Toasts are black with white text, have a dismiss button, and close after 5 seconds, shown by a ring around the button.
+- Desktop only for Agency leader and Unit commander: below 768px a "Please use a desktop" message replaces the app, with "Show it anyway" for zoomed desktop users. The PDF mentions mobile only for the Service member ("Personal mobile readiness app"); the message must not apply to that view if it's built.
+- The Horizon control is a dropdown on the "Force readiness" title row, ending where the readiness forecast card ends. (A slider like the reference's was tried there and dropped.)
+- Context bar order: Projections, Explain mode, Ask AI, separated by white space only, with no divider. The header holds only the brand and avatar. On placeholder pages only Ask AI shows.
+- The selected data group panel is exactly as tall as the chart or table beside it. Its content scrolls, the recommended action stays pinned, and an expand button opens it in a dialog.
+- Buttons that jump to the decision queue use the checklist icon.
+- The decision card has a "Bundling aggressiveness" dropdown (Conservative, Balanced, Aggressive) under its heading. Only Balanced has figures, so picking another changes the label only, with no on-screen note. Don't invent numbers for the others.
+- Information and action are separate. From 1024px wide, "Decision queue" is a card in its own right column that stays in view (trial); narrower screens stack it after the tiles. It reads as a checklist, one step open at a time, and every step leads with the decision's title.
 
 ## Output
 - The prototype lives in `site/` (index.html, styles.css, data.js, app.js). It's a project folder for GitHub Pages. Preview locally with `serve.ps1`.

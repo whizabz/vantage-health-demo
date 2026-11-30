@@ -97,3 +97,320 @@ A running history of how this case study was built with Claude: the prompts used
 - Added **`CLAUDE.md`**, which Claude Code loads automatically: the start-of-session steps (sync, read BRIEF, BUILD-LOG and rationale notes), end-of-chunk commit and push, which files to keep updated, the project layout, preview commands for Windows and Mac, and the non-negotiables.
 - Added a **SessionStart hook** (`.claude/settings.json`) that runs `git pull --ff-only` whenever a session opens. It warns instead of forcing if the pull fails.
 - All markdown files are tracked: CLAUDE.md, BRIEF.md, BUILD-LOG.md and docs/rationale-notes.md.
+
+---
+
+## Session 2: Mon, Nov 30, 2026 (Mac, Sonnet)
+
+### Prompt 8: Pick up the project on the Mac
+**What I asked:** Clone the repo and understand what we are doing.
+
+**What Claude did:** Read the docs and code and reported the status. It flagged six credibility issues an interviewer could catch: decision ranking, decision formula, component totals, dismissals not affecting the forecast, lost keyboard focus, and misleading drill-down labels.
+
+### Prompt 9: Fix the issues and show the preview
+**What I asked:** Fix the issues Claude called out, then show the preview. My personal email is fine for commits for now (overrides the no-reply setting in CLAUDE.md).
+
+**Fixes:**
+- **Decision order** now follows the stated rule, readiness gained per dollar: PHA (5.3), immunizations (5.0), dental (3.2 pts per $1M). Each row shows that value. Cost is no longer hidden below 1100px.
+- **Decision formula** now describes impact as day-90 readiness with the decision minus without it, which reconciles (85.0 + 7.4 = 92.4). The unsupported "priority" rule was removed.
+- **Component totals:** Army National Guard 81.2 → 81.1 and Army Reserve 79.8 → 79.7, so the four components add to 39,698 ready members (82.3%).
+- **Dismissals** now change the forecast. The decision lift is split in proportion to each decision's impact, and the hero sentence follows what is approved, pending or dismissed.
+- **Keyboard focus** stays put across redraws, moves into menus and the Explain drawer, and returns on close. The page behind the drawer is inert.
+- **Drill-down labels** now read "Critical" or "Below target". The menu layout was tidied.
+- Also: chart end labels no longer collide, the selected-day highlight no longer covers axis labels, and `launch.json` has a `site-mac` preview.
+
+**Open:**
+- Decision member counts (1,681, 695, 512) are each smaller than the points claimed would need (3.8 pts is about 1,833 members). To check against the assignment PDF.
+- Check the two edited component values against the PDF screenshots.
+
+### Prompt 10: Where the rationale and test plan stand
+**What I asked:** Whether the closing deliverables (rationale and one other) are in Claude's instructions. Claude confirmed both (point of view, and a two-week test plan) and flagged that BRIEF.md said "No written write-up".
+- **Clarified:** I won't send it as a written-only write-up; there will be more with it. The call is tomorrow (Dec 1), and I have until about 4 p.m. BRIEF.md updated.
+
+### Prompt 11: Header branding
+**What I asked:** Make "Readiness intelligence" (the portal name) more prominent, since it was much smaller than Vantage Health. Change the logo from a filled orange circle to a circle outline.
+- Product name: 13px grey → 16px medium, darker grey, matching the brand name's size. The brand name stays bolder, so the hierarchy holds.
+- Logo and favicon: orange ring.
+
+### Prompt 12: Compact account menu
+**What I asked:** Commit only when I say so. Show just the avatar initials and a chevron in the header, with no name or role. In the dropdown, show each person's name first with the role below. Move the "View as persona · Demo" label to a footer.
+- Done as asked. The button's accessible name still includes the person and role. Personas that aren't built show "Not built" on the right.
+- CLAUDE.md updated: commit only when told (replaces commit-and-push after every chunk).
+
+### Prompt 13: Consistent Explain mode
+**What I asked:** Explanations showed up in different places per card. Try a small explainer card that slides down from behind the bottom of every card, slightly narrower than the card.
+- Every card, including the three tiles (which had none), now gets the panel in the same place, inset 16px, animating in and out.
+- Violet panel labeled "AI-assisted" for AI-derived numbers; neutral panel labeled "Measured" otherwise.
+- Side-by-side cards keep matching heights. Motion is off for users who prefer reduced motion.
+- **Status:** a trial ("can we try this out?"). Awaiting my verdict.
+- **Open (older bug):** the drivers card stays two columns on phone widths and causes sideways scrolling.
+
+### Prompt 14: Menu, avatar and toggle polish
+**What I asked:** Make the menu footer tiny, like a copyright line, with one phrase such as "for demo purposes only". Remove the outline around the avatar. Add the same "f" icon to the Explain mode toggle.
+- Footer is now 10px, centered: "For demo purposes only" (the Demo badge is gone).
+- Avatar button has no border; hover and keyboard focus styles remain.
+- Explain mode toggle carries the function icon used on the Explain buttons.
+
+### Prompt 15: Readiness card and per-card explanations
+**What I asked:** The first card was busy and left space at the bottom; restructure it with a clear hierarchy. Put an f-icon button at the top right of every card to explain just that card. Try lifting that card and its explanation while the rest is blurred (may remove).
+- **Readiness card:** same header as other cards → 82.3% with gap and monthly change → progress bar → "Outlook at day 90" as two columns → full-width decision button pinned to the bottom. The forecast chart now fills its card's height.
+- **f button** on all seven cards; text "Explain" buttons removed. Tiles are no longer clickable as a whole; their icons moved beside the title.
+- **Formula and data sources:** the full drawer is now reached from a link inside each explanation panel.
+- **Focus view (trial):** one card lifts with its panel; the rest blurs. Closes on outside click, Escape or the f button. Explain mode toggle unchanged.
+
+### Prompt 16: Purple toggle, no red line, round f buttons
+**What I asked:** Make Explain mode its own contained control in the explainer purple. Asked why only the first card had a red line on top, since it stood out oddly. Said I love the changes, and asked for the explain button to have a circular outline like an info icon.
+- **⚠ Course correction (red line):** the first build added it to flag the answer card and its below-target status. It duplicated the red square, label and bar, and was fixed red whatever the status. Removed.
+- Explain mode is now a purple pill with a purple switch.
+- The f buttons are circles.
+- Focus view kept.
+
+### Prompt 17: Horizon as a dropdown
+**What I asked:** The segmented control for Horizon isn't that useful; make it a dropdown.
+- **⚠ Course correction:** Horizon is now a dropdown using the same menu component as the others. Projection stays a two-option segmented control.
+- Dropdown menus support arrow keys, open on the current choice, and close when another control is used.
+
+### Prompt 18: Icon-only Explain toggle with a toast
+**What I asked:** Drop the "Explain mode" text, keep the icon, and show a toast saying explain mode is on or off when toggled.
+- The pill holds the switch and the f icon. Its accessible name and hover title still say "Explain mode".
+- A bottom-center toast, in the same purple, reads "Explain mode on" or "Explain mode off" for about 2 seconds and is announced to screen readers.
+
+### Prompt 19: Narrower Horizon dropdown
+**What I asked:** The dropdown was too wide, with spare space even at "Day 120".
+- Trigger 116px → 96px (fits "Day 120" on one line); menu 150px → 120px.
+
+### Prompt 20: Neutral Explain toggle when off
+**What I asked:** The Explain toggle doesn't need purple when it's off; purple should show only when it's on.
+- **⚠ Course correction (refines Prompt 16):** off is now neutral (white pill, gray border, icon and track). On is the explainer purple.
+- The "Explain mode off" toast is neutral too, so its color matches the state; "on" stays purple.
+
+### Prompt 21: What the breadcrumb does
+**What I asked:** A quick explanation of what "Enterprise" and "Drill into component" do.
+- Breadcrumb shows the current slice of the force and goes back up; "Drill into component" goes down one level, lowest readiness first. Component and region pages are placeholders.
+- Two rough edges were flagged (see Prompt 22).
+
+### Prompt 22: Clean up the placeholder pages
+**What I asked:** Yes, clean up the two rough edges.
+- Horizon and Projection are hidden on placeholder pages (component, region, Unit commander), where they changed nothing.
+- Placeholder text now names the right level (the Texas page said "component").
+- Also fixed there: the "Back to enterprise" arrow was drawn oversized, and the context bar keeps the same height with or without the controls.
+- **To undo when building the Unit commander view:** the controls are hidden for that persona (`placeholder` in `contextBar()`).
+
+### Prompt 23: Original beige and orange
+**What I asked:** I added the PDF to the project folder. Look at it and its reference screenshots; keep the original beige background; use orange as the standard accent wherever accents are needed, without overdoing it.
+- Colors sampled from the screenshots: page #faf8f2, hairlines #ede8e0, orange #ff612b, orange wash #ffead9. Panels, hover fills and chart grid warmed to match. The context bar sits on beige, as in the original.
+- Orange now marks: logo ring and favicon, Ask AI, pending count, selected day on the forecast, Horizon check, Projection choice, selected data group, keyboard focus. Action buttons stay dark; status and AI colors unchanged.
+- Contrast: Ask AI text is now dark (white on orange is 3:1); darker orange shades for text and rings; secondary gray darkened. Focus ring is now a solid outline (outline buttons had been hiding the old one).
+- The PDF stays out of git (`.gitignore` covers `*.pdf`).
+
+**Checked against the PDF (nothing changed):**
+- Match: 82.3%, 70.9% ($132.2M of $186.4M), 96.2% (target 95%), 2 alerts (1 safety, 1 downtime), the nine driver shares, and the dental decision (+3.8 pts, 1,681 members, 9% no-show).
+- The member-count gap (1,681 members for +3.8 pts, which needs about 1,833) is in the original screenshot itself.
+- The component values are not shown anywhere in the PDF, so the two edits in Prompt 9 have nothing to be checked against.
+- Open: forecast points differ from the original chart by up to about 0.7 pts (estimated from pixels, since the chart has no value labels).
+- Open: not in the prototype: "Bundling aggressiveness", the "All AI guidance taken" line, the "Included" checkbox, "Take a guided tour". The rationale note claiming no widget lost information was corrected.
+
+### Prompt 24: Separate the breadcrumb chevron
+**What I asked:** The chevron was part of the "Drill into component" dropdown; keep it separate so the control reads as a dropdown.
+- The right chevron is now a breadcrumb separator outside the button, like the other separators. The button holds only the label and the down caret, and its menu lines up with it.
+
+### Prompt 25: Straight selection line
+**What I asked:** The orange line on the selected data group curved with the row. A line like that must stay straight: square the whole shape, square only the left, or drop the line.
+- **⚠ Course correction (refines Prompt 23):** the selected row is square on the left and rounded on the right, so the line is straight. Other rows are unchanged.
+
+### Prompt 26: Component menu order and status words
+**What I asked:** The drill-in menu showed status before the component name. Show the component first, then status and value together so the status makes sense. Also asked why "Below target" and "High" both used the upward triangle when the words feel opposite; suggested consolidating the terms.
+- Answer: the triangle is the warning shape (the middle severity), not an "up" arrow. Two different words on it caused the confusion.
+- Menu rows now read: name and members, then the value with its shape and "Critical · 10.3 pts below" under it. The header states the rule.
+- One scale everywhere: Critical, At risk, On track. Decision priority "High" became "At risk".
+- The day-90 outlook follows the same rule, so 85.0% "Misses target" is now a triangle (it was a square).
+- **Assumption to confirm:** critical under 85%. The PDF gives only the 90% target.
+- Tile labels ("On pace", "Above target", "Needs review") kept: their shapes already agree.
+
+### Prompt 27: Detail panel height, expand dialog and review icons
+**What I asked:** The selected data group panel was taller than the table. Always end it where the table ends, scroll the content, and add a maximize button that opens a modal. Also find a better icon for "Review in decision queue" and "Review 3 decisions": checklist, or search since it scrolls the page?
+- Panel height now follows the chart or table. Header and recommended action stay put; the middle scrolls (pinning the action was Claude's call).
+- Expand button opens a dialog with the same content plus the group's share at each of the five horizons (existing data).
+- Both review buttons use the checklist icon. Search was advised against: nothing is searched. "Review" from the panel or dialog now also moves keyboard focus to that decision.
+- Also fixed: on narrow screens the card stacks into one column (the older sideways-scrolling bug).
+
+### Prompt 28: Component menu footer and bold names
+**What I asked:** Show "Target 90% · Critical under 85%" as a footer in the drill-in menu, and bold the component names.
+- The rule moved to a footer in the same style as the account menu's; screen readers still hear it as the menu's description.
+- Component names are semibold.
+
+### Prompt 29: Decisions as a checklist panel
+**What I asked:** "Needs your decision" blends into the informational cards. Separate the place where I act from the information: try a vertical card on the right that stays put while the rest scrolls, feels like a checklist, and leads with the thing itself, not its status.
+- On screens 1024px and wider, information is on the left and the decision card sits in its own right column, separated by white space, and stays in view. Narrower screens keep one column, with decisions after the tiles.
+- Each step reads: title, then status with impact and cost, then owner, members, driver and AI confidence, then Approve / Dismiss.
+- Checklist behavior (Claude's call): numbered steps in rank order, one open at a time, a "0 of 3 decided" bar, a check or dash when decided with Undo, and the next pending step opens. Without collapsing, the third decision fell below the fold.
+- "Review" buttons now open and focus the matching step without leaving the page position. Ask AI moved beside the panel so it never covers a decision.
+- **Status:** a trial ("can we try this out?"). Awaiting my verdict.
+
+### Prompt 30: Menu heading, dialog layout and queue highlight
+**What I asked:** Menu heading should read "Components (lowest readiness first)". In the expanded dialog: drop "Selected data group" and show just the name with the close button; make the share and member numbers more prominent or contained; fix the recommended action and its button stacked awkwardly. "Review in decision queue" should close the dialog, show the queue and highlight that item.
+- Heading renamed. Dialog header is the group name and close button on one line.
+- Share and members sit in their own boxes with large figures (a third box, change vs today, at future horizons).
+- Recommended action is one contained row: action, impact and cost on the left; dark "Review in decision queue" button on the right (stacks on narrow screens).
+- The jump already closed the dialog and opened the step; the highlight was a thin line and easy to miss. It is now an orange wash with a straight edge that holds, then fades after about 3 seconds.
+- Also fixed: the change-vs-today figure had been drawn gray instead of red or green.
+
+### Prompt 31: View selector outline and ƒ button size
+**What I asked:** I don't like the orange outline on the chart/table selector. Check what an official info icon looks like and how big it is, because the ƒ button seems too big.
+- Reference points found: UI info icons are typically 16px, and WCAG 2.2 (2.5.8) sets a 24px minimum target.
+- The ƒ button is now an 18px circle with a 12px glyph inside a 24px target (was 28px). The Explain toggle icon went from 18px to 16px to match.
+- The chart/table selector's selected state is neutral: white with a gray edge (3:1, so it still reads as selected). Projection keeps orange.
+
+### Prompt 32: Forecast axes and gridlines (sent while 31 was in progress)
+**What I asked:** The forecast chart is missing its x and y axes, maybe needs gridlines, and suddenly looks empty.
+- Cause: an earlier edit by Claude dropped a space in the gridline markup, so no horizontal gridlines were drawn. Fixed.
+- Added an x-axis and y-axis with tick marks, and vertical gridlines at each horizon. The x-axis sits on 80%, and "Today" is inset so its highlight clears the y-axis.
+- Also fixed: day labels overlapped on phone width. Narrow charts now label the line ends with values only.
+
+### Prompt 33: Ask AI moves into the context bar (sent while 31 was in progress)
+**What I asked:** Never a floating Ask AI. It should be a panel that opens on the right and pushes content left. Put a single sparkle icon to the right of the Projection control. No chat interface yet, just the icon.
+- **⚠ Course correction:** the floating "Ask AI" button is gone.
+- A sparkle icon button sits last in the context bar, after a divider, on every page. On phones it shares the Horizon row.
+- It does nothing on click yet; the right-hand chat panel is not built.
+
+### Prompt 34: Purple explanations, toast redesign, desktop only
+**What I asked:** Why aren't the "how it's calculated" cards under Contract burn and PRS compliance purple like the others? Make it consistent. Make the toast black with white text and a dismiss button, with a circle around it that shrinks to show it will close by itself. Check whether mobile optimization is mentioned; if not, stop optimizing for mobile and show a "please use the desktop" message in small views.
+- Answer on color: it was intentional (violet for AI-assisted, neutral for measured values). **⚠ Course correction:** every explanation card is now violet, as are all card edges in Explain mode and the tag in the formula drawer. "AI-assisted" vs "Measured" is carried by the words and icon.
+- Toast: black, white text, a dismiss button inside a ring that empties over 5 seconds. It pauses on hover or keyboard focus, and steps without smooth motion under reduced motion.
+- PDF check: the only mention of mobile is the Service member's example screen, "Personal mobile readiness app" (p.2). Agency leader and Unit commander have no mobile requirement.
+- Below 768px a "Please use a desktop" message replaces the app. Claude added "Show it anyway", because browser zoom also narrows the page and blocking zoomed readers would fail accessibility.
+- Existing narrow-screen styles stay for that path; no further mobile work. If the Service member view is built, the message must not apply to it.
+
+### Prompt 35: Projection toggle, bare Ask AI icon, matched decision buttons
+**What I asked:** The projection shouldn't be a segmented control; make it a toggle that enables the projection. The Ask AI sparkle shouldn't be a button, just an icon on the page. Approve and Dismiss should be the same size, maybe both with icons.
+- **⚠ Course correction:** the two-option Projection control is now one switch, "If decisions approved". Off shows the current path; on shows the projection with decisions. Orange when on.
+- So the switch has a visible effect even at Today, the chart draws the decisions line dashed while off and solid while on (Claude's call). Both lines always show.
+- The purple sparkle on the old option is gone, so the only sparkle in the context bar is Ask AI.
+- Ask AI has no box or border: a bare orange icon, still clickable and keyboard reachable.
+- Approve and Dismiss are equal width, with check and cross icons.
+
+### Prompt 36: Neutral explanation cards with an AI sparkle
+**What I asked:** On second thought, purple explanation cards might be a lot. Keep the neutral and show a purple sparkle to indicate which ones were done by AI.
+- **⚠ Course correction (reverses part of Prompt 34):** every explanation card is neutral again. AI-assisted ones carry a violet sparkle and say "AI-assisted"; measured ones carry the neutral ƒ and say "Measured".
+- In Explain mode card edges are a neutral gray, and the "Measured value" tag in the formula drawer is neutral again.
+- The Explain switch and ƒ hover stay violet.
+
+### Prompt 37: No purple on explanations
+**What I asked:** Drop the purple sparkle too; keep it the same neutral. Do the same for the Explain mode icon at the top.
+- **⚠ Course correction:** panel icons are neutral. The sparkle shape and "AI-assisted" still mark AI numbers.
+- The Explain switch is neutral when on (dark track, gray edge), and the ƒ hover/open state and the formula drawer's "How it's calculated" badge are neutral too (Claude's call, so "explain" has one look).
+- Purple remains only on the AI badges ("AI forecast", "AI-drafted", the model tag in the drawer).
+
+### Prompt 38: Matching toggles
+**What I asked:** The two toggles should match, with a logical reason for the text or icon sitting left or right. Left makes sense to me; the projection one is orange when on and the Explain one is different.
+- Both now use one toggle component: label (text, or the ƒ icon) on the left, switch on the right, orange track when on.
+- Why left: you read what it controls, then its state, and it matches "Horizon [Today]" beside it.
+- **⚠ Course correction (supersedes Prompts 9 and 37):** the Explain toggle loses its contained pill and its dark on state.
+
+### Prompt 39: What does the projection toggle do? (question, no code change)
+**What I asked:** Turning "If decisions approved" on only changes the line from dotted to solid. Should it be called "Show projections" and show them on the graph only when on? What is it for, based on the PDF?
+- Found: at Today the switch changes only the line style, because both paths start at 82.3%. At later horizons it also changes the readiness bar's projection and the non-ready member counts.
+- PDF: the original switch is "With AI-guided action" (flagged members get bundled requests and referral follow-up), beside the time slider. The screenshots show it off, with the approved-decisions line already drawn, so its on-state is inferred: a what-if for the whole view.
+- Claude recommended: name it "Show decision impact" ("projections" is ambiguous, since the current path is a forecast too), off by default; on adds the decisions line and switches page numbers, moving Horizon to Day 90 if it's on Today.
+- **Status:** awaiting my decision.
+
+### Prompt 40: Text label on the Explain toggle
+**What I asked:** The Explain mode toggle can now say "Explain mode" instead of showing the ƒ icon.
+- **⚠ Course correction (supersedes Prompt 11):** the toggle reads "Explain mode", then the switch, matching "If decisions approved". The ƒ stays on the card buttons.
+- Prompt 39's question about the projection switch is still open.
+
+### Prompt 41: Show projections
+**What I asked:** "Show projections" (answer to Prompt 39).
+- **⚠ Course correction:** Claude recommended the name "Show decision impact"; I chose "Show projections", with the proposed behavior.
+- Off (default): the forecast chart shows the current path and target only, and page numbers follow the current path.
+- On: the "If decisions approved" line appears, and the readiness bar and non-ready counts switch to with-decisions figures. If Horizon is on Today it moves to Day 90; turning off leaves the day where it is, so both can be compared.
+- The day-90 outlook still shows both numbers either way. The dashed-line treatment from Prompt 35 is gone.
+- The forecast card's explanation now says that Show projections adds the second line.
+
+### Prompt 42: Switch label without a verb
+**What I asked:** "Explain mode" has no verb like "show", so the other toggle should just be "Projections".
+- **⚠ Course correction (refines Prompt 41):** the switch reads "Projections". Toggle labels name the thing; the switch supplies the on/off.
+- The forecast explanation now says "Turning on Projections adds that second line." Behavior is unchanged.
+
+### Prompt 43: Explain mode moves after Projections
+**What I asked:** Should Explain mode come after Projections? The two toggles feel like they're clashing.
+- Moved it into the context bar. Order: Horizon, Projections, divider, Explain mode, Ask AI. The header now holds only the brand and the avatar.
+- The divider keeps "what I'm looking at" apart from "help me understand it" (Claude's call).
+- Explain mode now hides on placeholder pages with the other view controls, since there is nothing to explain there. Show it again when the Unit view is built.
+
+### Prompt 44: Why does Projections move the horizon? (explanation only)
+**What I asked:** Without changing anything, explain why enabling Projections jumps Horizon from Today to a later day.
+- Explained: it was Claude's design (Today to Day 90, so other numbers changed), and it made one switch silently change a second control. Claude recommended removing it.
+
+### Prompt 45: Projections leave the horizon alone; dotted horizon marker
+**What I asked:** Do I need a horizon selected to use Projections? Enabling it should show projections across the whole graph from today onward. And the horizon's big translucent orange block should be a dotted vertical line.
+- **⚠ Course correction (removes part of Prompt 41):** Projections no longer moves Horizon. It adds the decisions line across all 120 days from whatever day is selected.
+- The selected day is marked by a dotted orange vertical line, with its axis label still orange. The translucent block is gone.
+- At Today, only the chart changes, because both paths start at 82.3%.
+
+### Prompt 46: Checkboxes instead of switches; no divider
+**What I asked:** Use checkboxes for Projections and Explain mode, with the box on the left. Remove the separator between them and use only white space to separate the options.
+- **⚠ Course correction (replaces the switches from Prompts 35 and 38 and the divider from Prompt 43):** both are now one checkbox component, box on the left, label on the right, orange with a tick when on.
+- Context bar order is unchanged (Horizon, Projections, Explain mode, Ask AI), with even spacing and no divider.
+- In narrow windows, Horizon takes the first row and the other three stay in the same order below it.
+
+### Prompt 47: Center the view icons; animate projections in
+**What I asked:** The chart/table icons in "What's driving non-readiness" don't look vertically centered; fix that and add space before the ƒ button. When Projections is enabled, animate the projections in so it's noticeable what's happening.
+- The icons were 1px high; they are now centered, 16px (were 12px), with a 14px gap before the ƒ button. The ƒ button now sits at the same height as on the other cards.
+- Ticking Projections draws the new line from Today to Day 120 in about 1.2 s, then fades in its end value (and its dot at a future horizon).
+- Unticking removes it at once, and the animation doesn't replay on resize or horizon changes. With reduced motion the line just appears (Claude's calls).
+
+### Prompt 48: Try the Horizon as a slider (trial)
+**What I asked:** Try making Horizon a slider like the reference, on the "Force readiness" title row, right-aligned to the readiness forecast card. I may ask to revert it.
+- **Trial:** replaces the context-bar dropdown with a five-stop slider that ends at the forecast card's right edge. The context bar now holds Projections, Explain mode and Ask AI.
+- Dragging moves the chart's marker live and the rest of the page updates on release; arrow keys and the stop labels work too.
+- In the two-column layout the title row now spans only the left column; the decision card stays level with the first cards.
+- A copy of the files from before this trial was saved outside the repo for reverting.
+
+### Prompt 49: Keep the projection line dotted
+**What I asked:** The projection line in the graph can remain dotted.
+- The "If decisions approved" line is now dotted, with a matching dotted legend and tooltip key. The current path stays solid.
+- The reveal now wipes the dotted line in from Today to Day 120, so it stays dotted while it animates.
+
+### Prompt 50: Back to a Horizon dropdown, in the new spot
+**What I asked:** The slider isn't making sense. Make it a dropdown, but keep the position.
+- **⚠ Course correction (ends the trial from Prompt 48):** the slider is replaced by the dropdown, still on the "Force readiness" title row and ending at the forecast card's right edge. The menu opens right-aligned.
+- The context bar stays as Projections, Explain mode and Ask AI. The dotted projection line (Prompt 49) is unchanged.
+
+### Prompt 51: Filled step circles in the decision card
+**What I asked:** (Selected a step number in "Needs your decision") Make it a number in a light filled circle instead of an outline.
+- Pending steps now have a light beige fill, no outline and a dark number. Approved stays dark with a check; dismissed is a fainter fill with a minus.
+
+### Prompt 52: Make the open decision step breathe
+**What I asked:** (Selected the open step in "Needs your decision") It's busy; reorganize it and make it more breathable.
+- Same information, new order: title and status; three large numbers between rules (gain by day 90, est. cost, pts per $1M); labelled facts (Scope, Owner, Members with no-show, Driver); the AI-drafted badge; then full-size Approve and Dismiss. The driver is now a fact row, not a badge.
+- Closed steps keep their one-line summary, with slightly more padding.
+- The open step is taller, so below 800px of screen height it tightens, and the list scrolls to keep the open step's buttons in view after a decision (Claude's calls).
+
+### Prompt 53: Approve on the right
+**What I asked:** Move Approve to the right and Dismiss to the left.
+- Swapped, in both reading and keyboard order.
+
+### Prompt 54: Where we stand, and the two controls above the original queue (questions only)
+**What I asked:** What is functionally left to achieve, and what are "Bundling aggressiveness" and "If ignored, by"?
+- Gaps named: Unit commander view, rationale and test plan, several original Agency leader items, drill-down below component level.
+- The assignment does not define either control; Claude gave its reading, and corrected its earlier claim that Horizon fully covers "If ignored by".
+
+### Prompt 55: Add bundling aggressiveness; rename the card
+**What I asked:** Add the aggressiveness control somewhere (the decision card, or elsewhere?). Should the card just be called Decision queue?
+- Placed in the decision card under the heading, as a dropdown like Horizon, because it only changes how decisions are drafted (Claude's recommendation).
+- Only Balanced has figures; choosing Conservative or Aggressive shows a note saying so. No numbers were invented. The one-line option meanings are assumptions.
+- Renamed "Needs your decision" to "Decision queue".
+- "If ignored, by" was not added.
+
+### Prompt 56: Drop the bundling note
+**What I asked:** (Showed the "Figures below are still for Balanced" note) Drop this.
+- **⚠ Course correction (removes part of Prompt 55):** the note is gone. Choosing Conservative or Aggressive now changes only the dropdown's label; the figures stay Balanced.
+
+### Prompt 57: Should the warning triangle point down? (question only)
+**What I asked:** The amber triangle marks something negative; should it point downward?
+- Claude recommended keeping it upward: it is the familiar caution sign, a downward triangle reads as a decrease, and it matches the original screens. No change.
+
+### Prompt 58: Commit, then start the Unit commander view
+**What I asked:** Commit this much, then move to the Unit commander view.
+- Committed the Agency leader work (Prompts 3 onward since the last commit). Not pushed.

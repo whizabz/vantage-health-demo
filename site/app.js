@@ -11,8 +11,12 @@
     driver: "dental",
     driverView: "chart",
     decisions: { d1: "pending", d2: "pending", d3: "pending" },
-    menu: null, // "avatar" | "drill"
+    bundling: "balanced",
+    menu: null, // "avatar" | "drill" | "horizon" | "bundle"
     sheet: null, // explain key
+    modal: false, // expanded view of the selected data group
+    openDecision: null, // checklist step that is expanded; null means the top pending one
+    focus: null, // explain key of the lifted card
     page: "dashboard", // "dashboard" | "rationale" | "stub"
     scope: ["enterprise"],
   };
@@ -22,17 +26,22 @@
   const pct = (n, d = 1) => `${n.toFixed(d)}%`;
   const persona = () => D.personas.find((p) => p.id === state.persona);
   const hz = () => D.horizons[state.horizon];
-  const readinessSeries = () => D.enterprise.readiness[state.scenario];
-  const readinessAt = (i, scen = state.scenario) => D.enterprise.readiness[scen][i];
+  const readinessAt = (i, scen = state.scenario) => series(scen)[i];
   const nonReadyAt = (i) => Math.round(D.enterprise.members * (1 - readinessAt(i) / 100));
 
+  /* One status scale for the whole product: Critical, At risk, On track. */
   const STATUS = {
     critical: { icon: "ph-square", cls: "status-critical", label: "Critical" },
-    warning: { icon: "ph-triangle", cls: "status-warning", label: "High" },
+    warning: { icon: "ph-triangle", cls: "status-warning", label: "At risk" },
     good: { icon: "ph-circle", cls: "status-good", label: "On track" },
   };
   const status = (kind, label) =>
     `<span class="status ${STATUS[kind].cls}"><i class="ph-fill ${STATUS[kind].icon}" aria-hidden="true"></i>${label || STATUS[kind].label}</span>`;
+
+  /* Readiness: on track at or above target, critical under 85%, at risk in between. */
+  const CRITICAL_BELOW = 85;
+  const level = (readiness) =>
+    readiness >= D.enterprise.target ? "good" : readiness < CRITICAL_BELOW ? "critical" : "warning";
 
   const delta = (v, { goodWhenUp = true, unit = " pts", digits = 1 } = {}) => {
     if (Math.abs(v) < 0.05) return `<span class="delta delta-flat">no change</span>`;
@@ -41,11 +50,47 @@
     return `<span class="delta ${good ? "delta-good" : "delta-bad"}"><i class="ph-bold ${up ? "ph-arrow-up" : "ph-arrow-down"}" aria-hidden="true"></i>${Math.abs(v).toFixed(digits)}${unit}<span class="sr-only">${up ? " increase" : " decrease"}</span></span>`;
   };
 
-  const explainBtn = (key, label = "Explain") =>
-    `<button class="btn btn-ghost btn-sm explain-btn" data-explain="${key}" aria-label="How ${D.explain[key].title} is calculated"><i class="ph ph-function" aria-hidden="true"></i>${label}</button>`;
+  /* Top-right button on every card: focuses that card and opens its explanation. */
+  const explainBtn = (key) =>
+    `<button class="btn btn-ghost explain-btn" data-action="focus" data-key="${key}" aria-expanded="${state.focus === key}" aria-label="How ${D.explain[key].title} is calculated" title="How it's calculated"><i class="ph ph-function" aria-hidden="true"></i></button>`;
 
-  const explainInline = (key) =>
-    `<div class="explain-inline"><i class="ph ph-function" aria-hidden="true"></i><div><b>How it's calculated:</b> ${D.explain[key].summary}</div></div>`;
+  /* Every card gets the same panel, sliding out from behind its bottom edge: all at once in
+     Explain mode, or one at a time from the card's button. Panels are neutral; the sparkle
+     icon and the words "AI-assisted" mark the AI-derived numbers. */
+  const explainable = (key, card) => {
+    const e = D.explain[key];
+    const ai = e.aiTag !== "Measured value";
+    return `
+    <div class="explainable ${state.focus === key ? "is-focused" : ""}" data-card="${key}">
+      ${card}
+      <div class="explain-tab">
+        <div class="explain-clip">
+          <div class="explain-panel">
+            <i class="ph ${ai ? "ph-sparkle" : "ph-function"}" aria-hidden="true"></i>
+            <div>
+              <p><b>${ai ? "AI-assisted" : "Measured"} · How it's calculated:</b> ${e.summary}</p>
+              <button class="explain-more" data-explain="${key}" aria-label="Formula and data sources for ${e.title}">Formula and data sources<i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  };
+
+  /* ---------------- decisions + projection ---------------- */
+  const perMillion = (d) => d.impact / d.costM;
+  const rankedDecisions = () => [...D.decisions].sort((a, b) => perMillion(b) - perMillion(a));
+
+  /* The "decisions" path counts every decision that hasn't been dismissed.
+     The model's lift at each horizon is split in proportion to each decision's impact. */
+  const totalImpact = (list) => list.reduce((s, d) => s + d.impact, 0);
+  const series = (scen) => {
+    const { current, decisions } = D.enterprise.readiness;
+    if (scen === "current") return current;
+    const kept = D.decisions.filter((d) => state.decisions[d.id] !== "dismissed");
+    const share = totalImpact(kept) / totalImpact(D.decisions);
+    return current.map((v, i) => Math.round((v + (decisions[i] - v) * share) * 10) / 10);
+  };
 
   /* ---------------- shell ---------------- */
   function header() {
@@ -59,13 +104,9 @@
       </a>
       <div class="header-spacer"></div>
       <div class="header-actions">
-        <button class="switch" role="switch" aria-checked="${state.explain}" data-action="toggle-explain" title="Show how every number is calculated">
-          <span class="switch-track" aria-hidden="true"></span>Explain mode
-        </button>
         <div style="position:relative">
-          <button class="avatar-btn" data-action="menu" data-menu="avatar" aria-haspopup="menu" aria-expanded="${state.menu === "avatar"}">
+          <button class="avatar-btn" data-action="menu" data-menu="avatar" aria-haspopup="menu" aria-expanded="${state.menu === "avatar"}" aria-label="Account menu: ${p.person}, ${p.name}">
             <span class="avatar" aria-hidden="true">${p.initials}</span>
-            <span class="avatar-meta"><b>${p.person}</b><span>${p.name}</span></span>
             <i class="ph ph-caret-down" aria-hidden="true" style="color:var(--ink-3)"></i>
           </button>
           ${state.menu === "avatar" ? avatarMenu() : ""}
@@ -76,20 +117,28 @@
 
   function avatarMenu() {
     return `
-    <div class="menu" role="menu" style="right:0; top:42px">
-      <div class="menu-label">View as persona <span class="badge" style="height:18px;margin-left:4px">Demo</span></div>
+    <div class="menu" role="menu" aria-label="View as persona (demo)" style="right:0; top:42px">
       ${D.personas
         .map(
           (p) => `<button class="menu-item" role="menuitemradio" aria-checked="${p.id === state.persona}" data-action="persona" data-persona="${p.id}" ${p.built ? "" : "disabled"}>
-            <span class="avatar" style="width:24px;height:24px;font-size:10px;${p.built ? "" : "background:var(--ink-4)"}" aria-hidden="true">${p.initials}</span>
-            <span>${p.name}<small>${p.built ? p.person : "Not in this prototype"}</small></span>
+            <span class="avatar" style="width:28px;height:28px;font-size:10px;${p.built ? "" : "background:var(--ink-4)"}" aria-hidden="true">${p.initials}</span>
+            <span>${p.person}<small>${p.name}</small></span>
             ${p.id === state.persona ? '<i class="ph-bold ph-check check" aria-hidden="true"></i>' : ""}
+            ${p.built ? "" : '<span class="menu-note">Not built</span>'}
           </button>`
         )
         .join("")}
+      <div class="menu-footer">For demo purposes only</div>
     </div>`;
   }
 
+  /* A view option in the context bar: checkbox on the left, label on the right. */
+  const checkOption = (action, checked, label, title) =>
+    `<button class="check" role="checkbox" aria-checked="${checked}" data-action="${action}" title="${title}"><span class="check-box" aria-hidden="true"><i class="ph-bold ph-check"></i></span>${label}</button>`;
+
+  /* Order: what you're looking at (Projections), then help (Explain mode, Ask AI), separated
+     by space alone. Horizon sits by the page title. Ask AI will open a chat panel on
+     the right that pushes the page left; the panel isn't built yet. */
   function contextBar() {
     const crumbs = state.scope
       .map((id, i) => {
@@ -102,81 +151,142 @@
       })
       .join("");
     const canDrill = state.scope.length === 1;
+    // Placeholder pages have no data for these controls to change.
+    const placeholder = state.page === "stub" || state.persona === "unit";
     return `
     <div class="context-bar">
       <nav class="breadcrumb" aria-label="Scope">
         ${crumbs}
         ${
           canDrill
-            ? `<span style="position:relative">
-                <button data-action="menu" data-menu="drill" aria-haspopup="menu" aria-expanded="${state.menu === "drill"}" style="color:var(--ink-3)">
-                  <i class="ph ph-caret-right" aria-hidden="true"></i>Drill into component<i class="ph ph-caret-down" aria-hidden="true"></i>
+            ? `<i class="ph ph-caret-right sep" aria-hidden="true"></i>
+              <span style="position:relative">
+                <button data-action="menu" data-menu="drill" aria-haspopup="menu" aria-expanded="${state.menu === "drill"}">
+                  Drill into component<i class="ph ph-caret-down" aria-hidden="true"></i>
                 </button>
                 ${state.menu === "drill" ? drillMenu() : ""}
               </span>`
             : ""
         }
       </nav>
-      <div class="context-controls">
-        <div class="control-group">
-          <span class="control-label" id="hz-label">Horizon</span>
-          <div class="segmented" role="group" aria-labelledby="hz-label">
-            ${D.horizons.map((h, i) => `<button aria-pressed="${i === state.horizon}" data-action="horizon" data-index="${i}">${h.short}</button>`).join("")}
-          </div>
-        </div>
-        <div class="control-group">
-          <span class="control-label" id="sc-label">Projection</span>
-          <div class="segmented" role="group" aria-labelledby="sc-label">
-            <button aria-pressed="${state.scenario === "current"}" data-action="scenario" data-value="current">Current path</button>
-            <button aria-pressed="${state.scenario === "decisions"}" data-action="scenario" data-value="decisions"><i class="ph ph-sparkle" aria-hidden="true" style="margin-right:4px;color:var(--ai)"></i>If decisions approved</button>
-          </div>
-        </div>
+      <div class="context-end">
+      ${
+        placeholder
+          ? ""
+          : `
+      ${checkOption("scenario", state.scenario === "decisions", "Projections", "Add the forecast with the decisions you haven't dismissed")}
+      ${checkOption("toggle-explain", state.explain, "Explain mode", "Show how every number is calculated")}`
+      }
+        <button class="btn btn-ghost btn-icon ask-ai" aria-label="Ask AI" title="Ask AI"><i class="ph ph-sparkle" aria-hidden="true"></i></button>
       </div>
     </div>`;
   }
 
+  /* A component's value with its shape, then the status word and the gap that explains it. */
+  function componentFigure(readiness) {
+    const kind = level(readiness);
+    const gap = readiness - D.enterprise.target;
+    return `<span class="menu-figure">
+      ${status(kind, `<span class="num">${pct(readiness)}</span>`)}
+      <small>${STATUS[kind].label} · ${Math.abs(gap).toFixed(1)} pts ${gap < 0 ? "below" : "above"}<span class="sr-only"> target</span></small>
+    </span>`;
+  }
+
   function drillMenu() {
     return `
-    <div class="menu" role="menu" style="left:0; top:34px">
-      <div class="menu-label">Components, by readiness</div>
+    <div class="menu" role="menu" aria-describedby="drill-rule" style="left:0; top:34px">
+      <div class="menu-label">Components (lowest readiness first)</div>
       ${[...D.components]
         .sort((a, b) => a.readiness - b.readiness)
         .map(
           (c) => `<button class="menu-item" role="menuitem" data-action="drill" data-id="${c.id}">
-            ${status(c.readiness < 85 ? "critical" : "warning", "")}
-            <span>${c.label}<small>${fmt(c.members)} members</small></span>
-            <span class="num" style="margin-left:auto;font-weight:600">${pct(c.readiness)}</span>
+            <span><strong>${c.label}</strong><small>${fmt(c.members)} members</small></span>
+            ${componentFigure(c.readiness)}
+          </button>`
+        )
+        .join("")}
+      <div class="menu-footer" id="drill-rule">Target ${D.enterprise.target}% · Critical under ${CRITICAL_BELOW}%</div>
+    </div>`;
+  }
+
+  /* ---------------- Agency leader ---------------- */
+  /* Wide screens put the action (decisions) in its own column beside the information. */
+  const wide = window.matchMedia("(min-width: 1024px)");
+
+  /* Sits on the title row, ending where the forecast card ends. */
+  function horizonSelect() {
+    return `
+    <div class="horizon">
+      <span class="control-label">Horizon</span>
+      <div style="position:relative">
+        <button class="btn btn-outline select-trigger" data-action="menu" data-menu="horizon" aria-haspopup="menu" aria-expanded="${state.menu === "horizon"}" aria-label="Horizon: ${hz().label}">
+          ${hz().label}<i class="ph ph-caret-down" aria-hidden="true"></i>
+        </button>
+        ${state.menu === "horizon" ? horizonMenu() : ""}
+      </div>
+    </div>`;
+  }
+
+  function horizonMenu() {
+    return `
+    <div class="menu menu-select" role="menu" aria-label="Horizon" style="right:0; top:38px">
+      ${D.horizons
+        .map(
+          (h, i) => `<button class="menu-item" role="menuitemradio" aria-checked="${i === state.horizon}" data-action="horizon" data-index="${i}">
+            ${h.label}${i === state.horizon ? '<i class="ph-bold ph-check check" aria-hidden="true"></i>' : ""}
           </button>`
         )
         .join("")}
     </div>`;
   }
 
-  /* ---------------- Agency leader ---------------- */
   function agencyView() {
-    const h = hz();
+    const rail = wide.matches;
+    const queue = explainable("decisions", decisionCard());
+    const signals = `
+      <div class="grid-hero">
+        ${explainable("readiness", heroCard())}
+        ${explainable("trend", trendCard())}
+      </div>
+
+      <section aria-label="Other enterprise signals" class="tiles">
+        ${D.tiles.map((t) => explainable(t.id, tile(t))).join("")}
+      </section>`;
     return `
-    <div class="page">
+    <div class="page ${rail ? "has-rail" : ""}">
       <div class="page-head">
         <div>
           <h1>Force readiness</h1>
           <p>All components · ${fmt(D.enterprise.members)} service members · Data as of ${D.asOf}</p>
         </div>
+        ${horizonSelect()}
       </div>
-
-      <div class="grid-hero">
-        ${heroCard()}
-        ${trendCard()}
-      </div>
-
-      <section aria-label="Other enterprise signals" class="tiles">
-        ${D.tiles.map(tile).join("")}
-      </section>
-
-      ${decisionCard()}
-
-      ${driversCard()}
+      ${
+        rail
+          ? `<div class="page-main">${signals}${explainable("drivers", driversCard())}</div>
+             <div class="action-rail">${queue}</div>`
+          : `${signals}${queue}${explainable("drivers", driversCard())}`
+      }
     </div>`;
+  }
+
+  /* Names the decisions path by what's approved, pending or dismissed. */
+  function decisionScenarioLabel() {
+    const count = (s) => D.decisions.filter((d) => state.decisions[d.id] === s).length;
+    const pending = count("pending"), approved = count("approved");
+    const plural = (n) => (n > 1 ? "s" : "");
+    if (!pending && !approved) return "All decisions dismissed";
+    if (!pending) return `With ${approved} approved decision${plural(approved)}`;
+    if (!approved) return `If you approve ${pending} decision${plural(pending)}`;
+    return `${approved} approved + ${pending} pending`;
+  }
+
+  /* One column of the hero's outlook: day-90 value, then whether and when it meets target. */
+  function outlookColumn(label, path) {
+    const hit = path.findIndex((v) => v >= D.enterprise.target);
+    // The shape follows the day-90 value; the words say whether the path reaches target.
+    const verdict = status(level(path[3]), hit < 0 ? "Misses target" : `Meets target by ${D.horizons[hit].label.toLowerCase()}`);
+    return `<div class="outlook-col"><dt>${label}</dt><dd class="outlook-value num">${pct(path[3])}</dd><dd>${verdict}</dd></div>`;
   }
 
   function heroCard() {
@@ -185,63 +295,69 @@
     const h = hz();
     const target = D.enterprise.target;
     const proj = readinessAt(i);
-    const projCurrent90 = readinessAt(3, "current");
     const gap = (target - today).toFixed(1);
     const pending = D.decisions.filter((d) => state.decisions[d.id] === "pending").length;
-    const dayHit = D.enterprise.readiness.decisions.findIndex((v) => v >= target);
-    const answer =
-      `<b>${gap} pts below the ${target}% target.</b> ` +
-      `On the current path the force reaches ${pct(projCurrent90)} by day 90 and misses target. ` +
-      (pending
-        ? `Approving the ${pending} pending decision${pending > 1 ? "s" : ""} reaches target by <b>${D.horizons[dayHit].label.toLowerCase()}</b>.`
-        : `All decisions are actioned and the projection reaches target by <b>${D.horizons[dayHit].label.toLowerCase()}</b>.`);
     const lo = 70, hi = 100;
     const x = (v) => ((v - lo) / (hi - lo)) * 100;
     return `
     <article class="card hero" data-ai="true" aria-labelledby="hero-title">
-      <div class="hero-top">
+      <div class="card-header">
         <div>
-          <p class="eyebrow" id="hero-title">Joint force readiness</p>
-          <div class="hero-value">
-            <span class="value">${pct(today)}</span>
-            ${delta(D.enterprise.lastMonthDelta)}<span class="muted" style="font-size:12px">vs last month</span>
+          <h2 class="card-title" id="hero-title">Joint force readiness</h2>
+          <p class="card-subtitle">Members deployable today (MRC 1–2)</p>
+        </div>
+        <div class="card-actions">${explainBtn("readiness")}</div>
+      </div>
+      <div class="card-body hero-body">
+        <div class="hero-primary">
+          <span class="hero-value num">${pct(today)}</span>
+          <div class="hero-context">
+            ${status(level(today), `${gap} pts below target`)}
+            <span>${delta(D.enterprise.lastMonthDelta)} <span class="muted">vs last month</span></span>
           </div>
         </div>
-        <div class="card-actions">${status("critical", "Below target")}</div>
-      </div>
-      <p class="hero-answer">${answer}</p>
-      <div>
-        <div class="meter" role="img" aria-label="Today ${pct(today)}, ${h.label} projection ${pct(proj)}, target ${target}%">
-          <div class="meter-fill" style="width:${x(today)}%"></div>
-          ${i > 0 ? `<div class="meter-proj" style="left:${x(today)}%; width:${Math.max(0, x(proj) - x(today))}%"></div>` : ""}
-          <div class="meter-target" style="left:${x(target)}%"></div>
+        <div>
+          <div class="meter" role="img" aria-label="Today ${pct(today)}, ${h.label} projection ${pct(proj)}, target ${target}%">
+            <div class="meter-fill" style="width:${x(today)}%"></div>
+            ${i > 0 ? `<div class="meter-proj" style="left:${x(today)}%; width:${Math.max(0, x(proj) - x(today))}%"></div>` : ""}
+            <div class="meter-target" style="left:${x(target)}%"></div>
+          </div>
+          <div class="meter-scale"><span>${lo}%</span><span class="meter-target-label" style="left:${x(target)}%">Target ${target}%</span><span>${hi}%</span></div>
+          ${i > 0 ? `<p class="meter-note"><span class="meter-key" aria-hidden="true"></span>Projected ${h.label.toLowerCase()}: <b>${pct(proj)}</b> (${state.scenario === "current" ? "current path" : "if decisions approved"})</p>` : ""}
         </div>
-        <div class="meter-scale" style="position:relative"><span>${lo}%</span><span style="position:absolute;left:${x(target)}%;transform:translateX(-50%);color:var(--ink);font-weight:500">Target ${target}%</span><span>${hi}%</span></div>
-        ${i > 0 ? `<p class="muted" style="margin:8px 0 0;font-size:12px"><span style="display:inline-block;width:12px;height:8px;border-radius:2px;background:repeating-linear-gradient(135deg,var(--series-1-mid) 0 3px,var(--series-1-soft) 3px 6px);margin-right:6px"></span>Projected ${h.label.toLowerCase()}: <b style="color:var(--ink)">${pct(proj)}</b> (${state.scenario === "current" ? "current path" : "if decisions approved"})</p>` : ""}
+        <section class="outlook" aria-labelledby="outlook-title">
+          <h3 class="eyebrow" id="outlook-title">Outlook at day 90</h3>
+          <dl class="outlook-grid">
+            ${outlookColumn("Current path", series("current"))}
+            ${outlookColumn(decisionScenarioLabel(), series("decisions"))}
+          </dl>
+        </section>
+        <button class="btn btn-primary hero-cta" data-action="goto" data-target="decisions"><i class="ph ph-list-checks" aria-hidden="true"></i>${pending ? `Review ${pending} decision${pending === 1 ? "" : "s"}` : "View decisions"}</button>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-primary" data-action="goto" data-target="decisions"><i class="ph ph-check-square-offset" aria-hidden="true"></i>Review ${pending} decision${pending === 1 ? "" : "s"}</button>
-        ${explainBtn("readiness", "How it's calculated")}
-      </div>
-      ${explainInline("readiness")}
     </article>`;
   }
 
   function trendCard() {
+    const shown = state.scenario === "decisions";
+    const allDismissed = D.decisions.every((d) => state.decisions[d.id] === "dismissed");
+    const subtitle = !shown
+      ? "Next 120 days on the current path"
+      : allDismissed
+        ? "Next 120 days. Every decision is dismissed, so both paths match"
+        : "Next 120 days: current path vs. approved and pending decisions";
     return `
     <article class="card" data-ai="true" aria-labelledby="trend-title">
       <div class="card-header">
         <div>
           <h2 class="card-title" id="trend-title">Readiness forecast <span class="badge badge-ai"><i class="ph ph-sparkle" aria-hidden="true"></i>AI forecast</span></h2>
-          <p class="card-subtitle">Next 120 days, with and without the pending decisions</p>
+          <p class="card-subtitle">${subtitle}</p>
         </div>
         <div class="card-actions">${explainBtn("trend")}</div>
       </div>
-      ${explainInline("trend")}
       <div class="card-body">
-        <div class="chart-wrap" id="trend-chart" style="height:240px"></div>
+        <div class="chart-wrap" id="trend-chart"></div>
         <div class="chart-legend">
-          <span><span class="legend-line" style="background:var(--series-1)"></span>If decisions approved</span>
+          ${shown ? '<span><span class="legend-line is-dotted" style="color:var(--series-1)"></span>If decisions approved</span>' : ""}
           <span><span class="legend-line" style="background:var(--series-neutral)"></span>Current path</span>
           <span><span class="legend-line" style="background:var(--ink-2);height:1px"></span>Target</span>
         </div>
@@ -251,62 +367,140 @@
 
   function tile(t) {
     return `
-    <button class="tile" data-explain="${t.id}" aria-label="${t.label}: ${t.value}. ${t.statusLabel}. Open details">
-      <span class="tile-label">${t.label}<i class="ph ${t.icon}" aria-hidden="true"></i></span>
+    <article class="tile" aria-labelledby="tile-${t.id}">
+      <div class="tile-head">
+        <h2 class="tile-label" id="tile-${t.id}"><i class="ph ${t.icon}" aria-hidden="true"></i>${t.label}</h2>
+        ${explainBtn(t.id)}
+      </div>
       <span class="tile-value">${t.value}</span>
       <span class="tile-meta">${t.meta}</span>
-      <span style="display:flex;justify-content:space-between;align-items:center;gap:8px">${status(t.status, t.statusLabel)}<span class="tile-meta">${t.note}</span></span>
-    </button>`;
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${status(t.status, t.statusLabel)}<span class="tile-meta">${t.note}</span></div>
+    </article>`;
   }
 
+  /* A setting for how the queue is drafted, so it lives on the queue, not in the page controls. */
+  function bundlingSetting() {
+    const now = D.bundling.find((b) => b.id === state.bundling);
+    return `
+    <div class="queue-setting">
+      <span class="control-label">Bundling aggressiveness</span>
+      <div style="position:relative">
+        <button class="btn btn-outline btn-sm select-trigger select-wide" data-action="menu" data-menu="bundle" aria-haspopup="menu" aria-expanded="${state.menu === "bundle"}" aria-label="Bundling aggressiveness: ${now.name}">
+          ${now.name}<i class="ph ph-caret-down" aria-hidden="true"></i>
+        </button>
+        ${
+          state.menu === "bundle"
+            ? `<div class="menu menu-setting" role="menu" aria-label="Bundling aggressiveness" style="right:0; top:34px">
+                ${D.bundling
+                  .map(
+                    (b) => `<button class="menu-item" role="menuitemradio" aria-checked="${b.id === now.id}" data-action="bundling" data-value="${b.id}">
+                      <span>${b.name}<small>${b.note}</small></span>${b.id === now.id ? '<i class="ph-bold ph-check check" aria-hidden="true"></i>' : ""}
+                    </button>`
+                  )
+                  .join("")}
+              </div>`
+            : ""
+        }
+      </div>
+    </div>`;
+  }
+
+  /* The one place on the page that asks for action, laid out as a checklist. */
   function decisionCard() {
+    const total = D.decisions.length;
     const pending = D.decisions.filter((d) => state.decisions[d.id] === "pending");
+    const done = total - pending.length;
     const totalImpact = pending.reduce((s, d) => s + d.impact, 0);
     return `
-    <article class="card" id="decisions" data-ai="true" aria-labelledby="dq-title">
-      <div class="card-header" style="padding-bottom:14px">
+    <article class="card queue" id="decisions" data-ai="true" aria-labelledby="dq-title">
+      <div class="card-header">
         <div>
-          <h2 class="card-title" id="dq-title">Needs your decision <span class="badge badge-brand">${pending.length} pending</span></h2>
+          <h2 class="card-title" id="dq-title">Decision queue <span class="badge badge-brand">${pending.length} pending</span></h2>
           <p class="card-subtitle">${pending.length ? `Together worth <b style="color:var(--ink)">+${totalImpact.toFixed(1)} pts</b> by day 90. Ranked by readiness gained per dollar.` : "Nothing waiting on you."}</p>
         </div>
         <div class="card-actions">${explainBtn("decisions")}</div>
       </div>
-      ${explainInline("decisions")}
-      <div class="decision-list" role="list" style="margin-top:${state.explain ? 12 : 0}px">
-        ${D.decisions.map(decisionRow).join("")}
+      ${bundlingSetting()}
+      <div class="queue-progress">
+        <span class="queue-track" aria-hidden="true"><span style="width:${(done / total) * 100}%"></span></span>
+        <span class="num">${done} of ${total} decided</span>
       </div>
+      <ol class="decision-list">
+        ${rankedDecisions().map(decisionItem).join("")}
+      </ol>
     </article>`;
   }
 
-  function decisionRow(d) {
+  /* The step being worked on: the one picked, otherwise the top-ranked one still pending. */
+  function openDecisionId() {
+    const pending = rankedDecisions().filter((d) => state.decisions[d.id] === "pending");
+    return (pending.find((d) => d.id === state.openDecision) || pending[0])?.id;
+  }
+
+  /* Reading order: what it is and how urgent. A closed step adds one line on what it's worth.
+     The open step lays out its numbers, then its facts, who drafted it, and the action. */
+  function decisionItem(d, k) {
     const st = state.decisions[d.id];
+    const open = d.id === openDecisionId();
     const driver = D.drivers.find((x) => x.id === d.driver);
-    return `
-    <div class="decision ${st}" role="listitem">
-      <div>${status(d.priority)}</div>
-      <div>
-        <p class="decision-title">${d.title}</p>
-        <p class="decision-meta">${d.scope} · Owner: ${d.owner}</p>
-        <p class="decision-meta"><span class="badge" style="height:20px">Driver: ${driver.name}</span><span class="badge badge-ai" style="height:20px"><i class="ph ph-sparkle" aria-hidden="true"></i>AI-drafted · ${d.confidence} confidence</span></p>
-      </div>
-      <div>
-        <div class="impact-big num">+${d.impact.toFixed(1)} pts <span class="impact-sub" style="font-weight:400">by day 90</span></div>
-        <div class="impact-sub num">${fmt(d.members)} members · ${d.noShow}% forecast no-show</div>
-      </div>
-      <div>
-        <div class="impact-big num">${d.cost}</div>
-        <div class="impact-sub">Est. contract cost</div>
-      </div>
+    const step =
+      st === "pending" ? k + 1 : `<i class="ph-bold ${st === "approved" ? "ph-check" : "ph-minus"}"></i>`;
+    const worth = `<span class="num"><b>+${d.impact.toFixed(1)} pts</b> by day 90</span><span class="num"><b>$${d.costM.toFixed(1)}M</b> est. cost</span>`;
+    const name = `<span id="decision-title-${d.id}">${d.title}</span>`;
+    const title =
+      st === "pending"
+        ? `<button class="decision-toggle" data-action="open-decision" data-id="${d.id}" aria-expanded="${open}">${name}<i class="ph ${open ? "ph-caret-up" : "ph-caret-down"}" aria-hidden="true"></i></button>`
+        : name;
+    const pair = ([term, value]) => `<div><dt>${term}</dt><dd class="num">${value}</dd></div>`;
+    const detail = `
+      <dl class="decision-stats">
+        ${[["by day 90", `+${d.impact.toFixed(1)} pts`], ["est. cost", `$${d.costM.toFixed(1)}M`], ["pts per $1M", perMillion(d).toFixed(1)]].map(pair).join("")}
+      </dl>
+      <dl class="decision-facts">
+        ${[["Scope", d.scope], ["Owner", d.owner], ["Members", `${fmt(d.members)} · ${d.noShow}% forecast no-show`], ["Driver", driver.name]].map(pair).join("")}
+      </dl>
+      <p class="decision-meta"><span class="badge badge-ai"><i class="ph ph-sparkle" aria-hidden="true"></i>AI-drafted · ${d.confidence} confidence</span></p>
       <div class="decision-actions">
-        ${
-          st === "pending"
-            ? `<button class="btn btn-outline btn-sm" data-action="decide" data-id="${d.id}" data-value="dismissed">Dismiss</button>
-               <button class="btn btn-primary btn-sm" data-action="decide" data-id="${d.id}" data-value="approved"><i class="ph ph-check" aria-hidden="true"></i>Approve</button>`
-            : `<span class="status ${st === "approved" ? "status-good" : ""}">${st === "approved" ? '<i class="ph-fill ph-circle" aria-hidden="true"></i>Approved' : "Dismissed"}</span>
-               <button class="btn btn-ghost btn-sm" data-action="decide" data-id="${d.id}" data-value="pending">Undo</button>`
-        }
+        <button class="btn btn-outline" data-action="decide" data-id="${d.id}" data-value="dismissed"><i class="ph ph-x" aria-hidden="true"></i>Dismiss</button>
+        <button class="btn btn-primary" data-action="decide" data-id="${d.id}" data-value="approved"><i class="ph ph-check" aria-hidden="true"></i>Approve</button>
+      </div>`;
+    const body =
+      st === "pending"
+        ? `<p class="decision-summary">${status(d.priority)}${open ? "" : worth}</p>${open ? detail : ""}`
+        : `<div class="decision-result">
+             <span class="status ${st === "approved" ? "status-good" : ""}">${st === "approved" ? '<i class="ph-fill ph-circle" aria-hidden="true"></i>Approved' : "Dismissed"}</span>
+             <span class="decision-meta num">+${d.impact.toFixed(1)} pts · $${d.costM.toFixed(1)}M</span>
+             <button class="btn btn-ghost btn-sm" data-action="decide" data-id="${d.id}" data-value="pending">Undo</button>
+           </div>`;
+    return `
+    <li class="decision ${st} ${open ? "is-open" : ""}" id="decision-${d.id}" tabindex="-1" aria-labelledby="decision-title-${d.id}">
+      <span class="decision-step num" aria-hidden="true">${step}</span>
+      <div class="decision-body">
+        <h3 class="decision-title">${title}</h3>
+        ${body}
       </div>
-    </div>`;
+    </li>`;
+  }
+
+  /* Brings a decision (or the first one still open) into view and moves focus to it. */
+  function showDecision(id) {
+    if (id && state.decisions[id] === "pending") { state.openDecision = id; render(); }
+    const card = $("#decisions", root);
+    if (!card) return;
+    const item = (id && $(`#decision-${id}`, card)) || $(".decision.pending", card) || $(".decision", card);
+    if (wide.matches) {
+      // The panel stays put; only nudge the page if it hasn't reached its resting spot yet.
+      const rail = $(".action-rail", root);
+      const offset = rail.getBoundingClientRect().top - parseFloat(getComputedStyle(rail).top);
+      if (offset > 1) window.scrollBy({ top: offset, behavior: "smooth" });
+      const list = $(".decision-list", card);
+      list.scrollTo({ top: item.offsetTop, behavior: "smooth" });
+    } else {
+      item.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    item.focus({ preventScroll: true });
+    item.classList.add("is-flagged");
+    setTimeout(() => item.classList.remove("is-flagged"), 3200);
   }
 
   /* ---------------- Proof point 1: drivers (replaces the 9-slice pie) ---------------- */
@@ -339,7 +533,7 @@
             data-tip="${r.name}|${r.share}% of non-readiness|≈ ${fmt(Math.round((r.share / 100) * nonReady))} members${i > 0 ? `|Today: ${r.shares[0]}%` : ""}"
             aria-label="${r.name}: ${r.share}% of non-readiness, about ${fmt(Math.round((r.share / 100) * nonReady))} members${r.decision ? ". Has a pending decision" : ""}">
             <span class="driver-rank num">${k + 1}</span>
-            <span class="driver-name"><span>${r.name}</span>${r.decision ? '<i class="ph-fill ph-lightning" style="color:var(--brand);font-size:12px" aria-hidden="true" title="Has a pending decision"></i>' : ""}</span>
+            <span class="driver-name"><span>${r.name}</span>${r.decision ? '<i class="ph-fill ph-lightning" style="color:var(--brand-strong);font-size:12px" aria-hidden="true" title="Has a pending decision"></i>' : ""}</span>
             <span class="driver-track" aria-hidden="true">
               <span class="driver-bar" style="width:${(r.share / scaleMax) * 100}%"></span>
               ${i > 0 ? `<span class="driver-ghost" style="left:calc(${(r.shares[0] / scaleMax) * 100}% - 1px)"></span>` : ""}
@@ -352,7 +546,7 @@
       </div>
       <div class="drivers-total">
         <span>100% = <b class="num" style="color:var(--ink)">${fmt(nonReady)}</b> non-ready members ${i > 0 ? `projected at ${hz().label.toLowerCase()} (${state.scenario === "current" ? "current path" : "if decisions approved"})` : "today"}</span>
-        <span><i class="ph-fill ph-lightning" style="color:var(--brand)" aria-hidden="true"></i> has a pending decision</span>
+        <span><i class="ph-fill ph-lightning" style="color:var(--brand-strong)" aria-hidden="true"></i> has a pending decision</span>
       </div>`;
 
     const table = `
@@ -376,37 +570,33 @@
           <p class="card-subtitle">${headline}</p>
         </div>
         <div class="card-actions">
-          <div class="segmented" role="group" aria-label="Display as">
+          <div class="segmented segmented-neutral" role="group" aria-label="Display as">
             <button aria-pressed="${state.driverView === "chart"}" data-action="driver-view" data-value="chart"><i class="ph ph-chart-bar-horizontal" aria-hidden="true"></i><span class="sr-only">Chart</span></button>
             <button aria-pressed="${state.driverView === "table"}" data-action="driver-view" data-value="table"><i class="ph ph-table" aria-hidden="true"></i><span class="sr-only">Table</span></button>
           </div>
           ${explainBtn("drivers")}
         </div>
       </div>
-      ${explainInline("drivers")}
-      <div class="card-body" style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px" id="drivers-body">
+      <div class="card-body drivers-body" id="drivers-body">
         <div>${state.driverView === "chart" ? chart : table}</div>
         ${driverDetail(sel, nonReady)}
       </div>
     </article>`;
   }
 
-  function driverDetail(d, nonReady) {
+  /* The selected data group, shared by the side panel and its expanded dialog. */
+  function driverParts(d, nonReady) {
     const i = state.horizon;
     const members = Math.round((d.share / 100) * nonReady);
     const dec = d.decision && D.decisions.find((x) => x.id === d.decision);
     const decState = dec && state.decisions[dec.id];
-    return `
-    <aside class="driver-detail" aria-live="polite" aria-label="${d.name} details">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-        <div><p class="eyebrow" style="margin:0 0 2px">Selected data group</p><h4>${d.name}</h4></div>
-      </div>
+    const stats = `
       <div class="detail-stats">
         <div><b class="num">${d.share}%</b><span>of non-readiness</span></div>
         <div><b class="num">≈ ${fmt(members)}</b><span>members</span></div>
         ${i > 0 ? `<div><b>${delta(d.change, { goodWhenUp: false, unit: " pts", digits: 0 })}</b><span>vs today</span></div>` : ""}
-      </div>
-      <p>${d.why}</p>
+      </div>`;
+    const regions = `
       <div>
         <p class="eyebrow" style="margin-bottom:8px">Where it concentrates</p>
         <div class="region-bars">
@@ -416,24 +606,79 @@
             )
             .join("")}
         </div>
+      </div>`;
+    // The side panel stacks the action; the dialog puts the text on the left and the control on the right.
+    const control = (btnClass) =>
+      decState === "pending"
+        ? `<button class="btn ${btnClass}" data-action="goto" data-target="decisions" data-id="${dec.id}"><i class="ph ph-list-checks" aria-hidden="true"></i>Review in decision queue</button>`
+        : `<span class="status ${decState === "approved" ? "status-good" : ""}">${decState === "approved" ? '<i class="ph-fill ph-circle" aria-hidden="true"></i>Approved' : "Dismissed"}</span>`;
+    const noAction = `<p class="eyebrow">Recommended action</p>
+      <p>No pending decision. Program managers can bundle this into a service request.</p>`;
+    const action = dec
+      ? `<p class="eyebrow">Recommended action</p>
+         <p class="detail-action">${dec.title} <span class="muted" style="font-weight:400">· +${dec.impact.toFixed(1)} pts</span></p>
+         ${control("btn-outline btn-sm")}`
+      : noAction;
+    const callout = dec
+      ? `<div class="action-callout">
+           <div>
+             <p class="eyebrow">Recommended action</p>
+             <p class="detail-action">${dec.title}</p>
+             <p class="num">+${dec.impact.toFixed(1)} pts by day 90 · $${dec.costM.toFixed(1)}M est. cost</p>
+           </div>
+           ${control("btn-primary")}
+         </div>`
+      : `<div class="action-callout"><div>${noAction}</div></div>`;
+    return { stats, why: `<p>${d.why}</p>`, regions, action, callout };
+  }
+
+  /* Side panel: matches the height of the chart or table beside it and scrolls inside. */
+  function driverDetail(d, nonReady) {
+    const part = driverParts(d, nonReady);
+    return `
+    <aside class="driver-detail" aria-live="polite" aria-label="${d.name} details">
+      <div class="detail-box detail-content">
+        <div class="detail-head">
+          <div><p class="eyebrow">Selected data group</p><h4>${d.name}</h4></div>
+          <button class="btn btn-ghost btn-icon" data-action="expand-detail" aria-haspopup="dialog" aria-label="Expand details for ${d.name}" title="Expand"><i class="ph ph-arrows-out-simple" aria-hidden="true"></i></button>
+        </div>
+        <div class="detail-scroll" tabindex="0" role="region" aria-label="Why and where: ${d.name}">${part.stats}${part.why}${part.regions}</div>
+        <div class="detail-foot">${part.action}</div>
       </div>
-      ${
-        dec
-          ? `<div style="border-top:1px solid var(--border);padding-top:12px;display:grid;gap:8px">
-              <p class="eyebrow" style="margin:0">Recommended action</p>
-              <p style="color:var(--ink);font-weight:500">${dec.title} <span class="muted" style="font-weight:400">· +${dec.impact.toFixed(1)} pts</span></p>
-              ${
-                decState === "pending"
-                  ? `<button class="btn btn-outline btn-sm" style="justify-self:start" data-action="goto" data-target="decisions"><i class="ph ph-arrow-up" aria-hidden="true"></i>Review in decision queue</button>`
-                  : `<span class="status ${decState === "approved" ? "status-good" : ""}">${decState === "approved" ? '<i class="ph-fill ph-circle" aria-hidden="true"></i>Approved' : "Dismissed"}</span>`
-              }
-            </div>`
-          : `<div style="border-top:1px solid var(--border);padding-top:12px">
-              <p class="eyebrow" style="margin:0 0 4px">Recommended action</p>
-              <p>No pending decision. Program managers can bundle this into a service request.</p>
-            </div>`
-      }
     </aside>`;
+  }
+
+  /* Expanded dialog: the same content with room for the 120-day run of the same numbers. */
+  function driverModal() {
+    if (!state.modal) return "";
+    const i = state.horizon;
+    const base = D.drivers.find((x) => x.id === state.driver);
+    const d = { ...base, share: base.shares[i], change: base.shares[i] - base.shares[0] };
+    const part = driverParts(d, nonReadyAt(i));
+    return `
+    <div class="scrim modal-scrim open" data-action="close-modal"></div>
+    <div class="modal detail-content" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="sheet-header">
+        <h2 id="modal-title">${d.name}</h2>
+        <button class="btn btn-ghost btn-icon" data-action="close-modal" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <div class="modal-body">
+        ${part.stats}
+        ${part.why}
+        <div>
+          <p class="eyebrow" style="margin-bottom:8px">Share of non-readiness over 120 days</p>
+          <dl class="horizon-strip">
+            ${D.horizons
+              .map(
+                (h, k) => `<div ${k === i ? 'class="is-selected"' : ""}><dt>${h.label}${k === i ? '<span class="sr-only"> (selected)</span>' : ""}</dt><dd class="num"><b>${d.shares[k]}%</b><span>≈ ${fmt(Math.round((d.shares[k] / 100) * nonReadyAt(k)))}</span></dd></div>`
+              )
+              .join("")}
+          </dl>
+        </div>
+        ${part.regions}
+        ${part.callout}
+      </div>
+    </div>`;
   }
 
   /* ---------------- Unit commander (placeholder for build-out) ---------------- */
@@ -445,10 +690,11 @@
     </div>`;
   }
 
-  function stubView(label) {
+  function stubView(node) {
+    const level = node.level.toLowerCase();
     return `
     <div class="page">
-      <div class="card stub"><i class="ph ph-stack" aria-hidden="true"></i><h2>${label}</h2><p>The component level is outside this prototype. It uses the same layout as the enterprise view, scoped to one component.</p>
+      <div class="card stub"><i class="ph ph-stack" aria-hidden="true"></i><h2>${node.label}</h2><p>The ${level} level is outside this prototype. It uses the same layout as the enterprise view, scoped to one ${level}.</p>
       <button class="btn btn-outline" data-action="crumb" data-index="0" style="margin-top:12px"><i class="ph ph-arrow-left" aria-hidden="true"></i>Back to enterprise</button></div>
     </div>`;
   }
@@ -462,7 +708,7 @@
       ${
         e
           ? `<div class="sheet-header">
-              <div><span class="badge badge-ai"><i class="ph ph-function" aria-hidden="true"></i>How it's calculated</span><h2 id="sheet-title">${e.title}</h2></div>
+              <div><span class="badge"><i class="ph ph-function" aria-hidden="true"></i>How it's calculated</span><h2 id="sheet-title">${e.title}</h2></div>
               <button class="btn btn-ghost btn-icon" data-action="close-sheet" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <div class="sheet-body">
@@ -480,50 +726,75 @@
   function drawTrend() {
     const host = $("#trend-chart");
     if (!host) return;
+    // Set only on the redraw that follows ticking Projections, so later redraws don't replay it.
+    const reveal = state.revealProjection;
     const W = host.clientWidth, H = host.clientHeight;
-    const m = { t: 12, r: 128, b: 26, l: 44 };
+    // On narrow screens the end labels keep only their values (the legend names the lines),
+    // which leaves the day labels room to sit apart.
+    const compact = W < 420;
+    const m = { t: 12, r: compact ? 48 : 128, b: 26, l: compact ? 36 : 44 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
-    const yMin = 78, yMax = 98;
+    if (iw <= 0) return; // pane still too narrow to plot; the resize handler redraws
+    state.revealProjection = false;
+    const yMin = 80, yMax = 98; // the x-axis sits on the lowest labelled value
     const xs = D.horizons.map((h) => h.key);
-    const x = (d) => m.l + (d / 120) * iw;
+    const inset = 20; // keeps Today and its highlight clear of the y-axis
+    const x = (d) => m.l + inset + (d / 120) * (iw - inset);
     const y = (v) => m.t + (1 - (v - yMin) / (yMax - yMin)) * ih;
-    const cur = D.enterprise.readiness.current, dec = D.enterprise.readiness.decisions;
+    const cur = series("current"), dec = series("decisions");
     const path = (arr) => arr.map((v, i) => `${i ? "L" : "M"}${x(xs[i]).toFixed(1)},${y(v).toFixed(1)}`).join("");
     const sel = state.horizon;
-    const emph = state.scenario;
+    const shown = state.scenario === "decisions"; // the Projections checkbox adds the with-decisions line
     const ticks = [80, 85, 90, 95];
     const target = D.enterprise.target;
+    // End labels share one column with the target label, so keep them at least 14px apart.
+    const gapY = 14;
+    const clearOfTarget = (v) => (v >= target ? Math.min(y(v), y(target) - gapY) : Math.max(y(v), y(target) + gapY));
+    const decLabelY = clearOfTarget(dec[4]);
+    const curLabelY = shown ? Math.max(y(cur[4]), decLabelY + gapY) : clearOfTarget(cur[4]);
+    // The current path always shows; the decisions line is drawn over it when ticked.
+    const lines = [[cur, "var(--series-neutral)"], ...(shown ? [[dec, "var(--series-1)", "trend-projection"]] : [])];
+    const spoken = (name, arr) => `${name}: ${arr.map((v, i) => `${D.horizons[i].label} ${v}%`).join(", ")}.`;
+    const endLabel = (v, labelY, name, cls = "") =>
+      `<text class="${cls}" x="${x(120) + 10}" y="${labelY + 4}" font-size="11" fill="var(--ink)" font-weight="600">${v}%${compact ? "" : `<tspan fill="var(--ink-3)" font-weight="400" dx="5">${name}</tspan>`}</text>`;
 
     host.innerHTML = `
-    <svg width="${W}" height="${H}" role="img" aria-label="Readiness forecast. Current path: ${cur.map((v, i) => `${D.horizons[i].label} ${v}%`).join(", ")}. If decisions approved: ${dec.map((v, i) => `${D.horizons[i].label} ${v}%`).join(", ")}. Target ${target}%.">
+    <svg class="${reveal ? "trend-reveal" : ""}" width="${W}" height="${H}" role="img" aria-label="Readiness forecast. ${spoken("Current path", cur)} ${shown ? `${spoken("If decisions approved", dec)} ` : ""}Target ${target}%.">
       ${ticks.map((t) => `<line x1="${m.l}" x2="${m.l + iw}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--ink-3)" class="num">${t}%</text>`).join("")}
-      ${xs.map((d, i) => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${i === sel ? "var(--ink)" : "var(--ink-3)"}" font-weight="${i === sel ? 600 : 400}">${D.horizons[i].label}</text>`).join("")}
-      <rect x="${x(xs[sel]) - 14}" y="${m.t}" width="28" height="${ih}" fill="var(--surface-3)" rx="6"/>
+      ${xs.map((d) => `<line x1="${x(d)}" x2="${x(d)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--grid)" stroke-width="1"/><line x1="${x(d)}" x2="${x(d)}" y1="${m.t + ih}" y2="${m.t + ih + 4}" stroke="var(--axis)" stroke-width="1"/>`).join("")}
+      <path class="trend-axes" d="M${m.l},${m.t}V${m.t + ih}H${m.l + iw}" fill="none" stroke="var(--axis)" stroke-width="1"/>
+      ${xs.map((d, i) => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${i === sel ? "var(--brand-ink)" : "var(--ink-3)"}" font-weight="${i === sel ? 600 : 400}">${D.horizons[i].label}</text>`).join("")}
       <line x1="${m.l}" x2="${m.l + iw}" y1="${y(target)}" y2="${y(target)}" stroke="var(--ink-2)" stroke-width="1"/>
-      <text x="${m.l + iw + 8}" y="${y(target) + 4}" font-size="11" fill="var(--ink-2)">Target ${target}%</text>
-      <path d="${path(cur)}" fill="none" stroke="var(--series-neutral)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="${emph === "current" ? 1 : 0.7}"/>
-      <path d="${path(dec)}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="${emph === "decisions" ? 1 : 0.85}"/>
-      ${[[cur, "var(--series-neutral)"], [dec, "var(--series-1)"]].map(([arr, c]) => `<circle cx="${x(xs[sel])}" cy="${y(arr[sel])}" r="4.5" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`).join("")}
-      <text x="${x(120) + 10}" y="${y(dec[4]) + 4}" font-size="11" fill="var(--ink)" font-weight="600">${dec[4]}%<tspan fill="var(--ink-3)" font-weight="400" dx="5">with decisions</tspan></text>
-      <text x="${x(120) + 10}" y="${y(cur[4]) + 4}" font-size="11" fill="var(--ink)" font-weight="600">${cur[4]}%<tspan fill="var(--ink-3)" font-weight="400" dx="5">current path</tspan></text>
+      ${compact ? "" : `<text x="${m.l + iw + 8}" y="${y(target) + 4}" font-size="11" fill="var(--ink-2)">Target ${target}%</text>`}
+      <line class="trend-selected" x1="${x(xs[sel])}" x2="${x(xs[sel])}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--brand-strong)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 5"/>
+      ${reveal ? `<clipPath id="trend-wipe"><rect class="trend-wipe" x="${x(0) - 4}" y="0" width="${x(120) - x(0) + 8}" height="${H}"/></clipPath>` : ""}
+      ${lines.map(([arr, c, cls]) => `<path class="trend-line ${cls || ""}" d="${path(arr)}" fill="none" stroke="${c}" stroke-linejoin="round" stroke-linecap="round" ${
+        // The projection is dotted, so it reads as "not yet" without relying on its color.
+        cls ? `stroke-width="3" stroke-dasharray="0.1 6" ${reveal ? 'clip-path="url(#trend-wipe)"' : ""}` : 'stroke-width="2"'
+      }/>`).join("")}
+      ${lines.map(([arr, c, cls]) => `<circle class="${cls && sel ? "trend-projection-mark" : ""}" cx="${x(xs[sel])}" cy="${y(arr[sel])}" r="4.5" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`).join("")}
+      ${shown ? endLabel(dec[4], decLabelY, "with decisions", "trend-projection-mark") : ""}
+      ${endLabel(cur[4], curLabelY, "current path")}
       <line id="trend-cross" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink-3)" stroke-width="1" opacity="0"/>
       <rect id="trend-hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>
     </svg>`;
 
     const hit = $("#trend-hit", host), cross = $("#trend-cross", host);
+    // Nearest horizon to the pointer.
+    const nearest = (ev) => {
+      const d = ((ev.clientX - hit.getBoundingClientRect().left - inset) / (iw - inset)) * 120;
+      return Math.max(0, Math.min(4, Math.round(d / 30)));
+    };
     hit.addEventListener("mousemove", (ev) => {
-      const r = hit.getBoundingClientRect();
-      const d = ((ev.clientX - r.left) / r.width) * 120;
-      const i = Math.max(0, Math.min(4, Math.round(d / 30)));
+      const i = nearest(ev);
       cross.setAttribute("x1", x(xs[i])); cross.setAttribute("x2", x(xs[i])); cross.setAttribute("opacity", 1);
       showTip(ev, `<b>${D.horizons[i].label}</b>
-        <div class="tt-row"><span class="tt-key" style="background:var(--series-1-mid)"></span>If decisions approved: <b>${dec[i]}%</b></div>
+        ${shown ? `<div class="tt-row"><span class="tt-key is-dotted" style="color:var(--series-1-mid)"></span>If decisions approved: <b>${dec[i]}%</b></div>` : ""}
         <div class="tt-row"><span class="tt-key" style="background:var(--series-neutral)"></span>Current path: <b>${cur[i]}%</b></div>`);
     });
     hit.addEventListener("mouseleave", () => { cross.setAttribute("opacity", 0); hideTip(); });
     hit.addEventListener("click", (ev) => {
-      const r = hit.getBoundingClientRect();
-      state.horizon = Math.max(0, Math.min(4, Math.round((((ev.clientX - r.left) / r.width) * 120) / 30)));
+      state.horizon = nearest(ev);
       render();
     });
   }
@@ -545,39 +816,154 @@
   }
   function hideTip() { tip.classList.remove("show"); }
 
+  /* ---------------- toast ---------------- */
+  // Lives outside #app so redraws don't remove it; role="status" announces each message.
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.innerHTML = `<span class="toast-message" role="status"></span>
+    <button class="toast-close" aria-label="Dismiss message" title="Dismiss">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><circle class="toast-track" cx="14" cy="14" r="12"/><circle class="toast-ring" cx="14" cy="14" r="12" pathLength="100"/></svg>
+      <i class="ph ph-x" aria-hidden="true"></i>
+    </button>`;
+  document.body.appendChild(toast);
+  const hideToast = () => toast.classList.remove("show");
+  // The countdown ring is the timer: the message goes when the ring is empty.
+  $(".toast-ring", toast).addEventListener("animationend", hideToast);
+  $(".toast-close", toast).addEventListener("click", () => {
+    hideToast();
+    $('[data-action="toggle-explain"]', root)?.focus({ preventScroll: true });
+  });
+  function showToast(message, icon) {
+    $(".toast-message", toast).innerHTML = `<i class="ph ${icon}" aria-hidden="true"></i>${message}`;
+    hideToast();
+    toast.offsetWidth; // restarts the countdown if the message was already showing
+    toast.classList.add("show");
+  }
+
+  /* ---------------- focus ---------------- */
+  // render() rebuilds the DOM, so controls are re-found by their data attributes.
+  const FOCUS_KEYS = ["action", "explain", "menu", "persona", "id", "index", "value", "target", "key"];
+  const selectorFor = (el) =>
+    el
+      ? FOCUS_KEYS.filter((k) => el.dataset?.[k] !== undefined)
+          .map((k) => `[data-${k}="${el.dataset[k]}"]`)
+          .join("")
+      : "";
+  let sheetOpener = ""; // control to return to when the explain drawer closes
+
+  function closeOverlays() {
+    const returnTo = state.sheet ? sheetOpener : state.menu ? `[data-menu="${state.menu}"]` : state.modal ? '[data-action="expand-detail"]' : "";
+    state.modal = false;
+    state.sheet = null;
+    state.menu = null;
+    render(returnTo);
+  }
+
+  /* Takes everything behind the open drawer or dialog, or around the focused card, out of the tab order. */
+  function applyInert() {
+    root.querySelectorAll("[data-held]").forEach((el) => { el.inert = false; el.removeAttribute("data-held"); });
+    const overlay = ".focus-veil, .scrim, .sheet, .modal";
+    const hold = (el) => { el.inert = true; el.dataset.held = ""; };
+    if (state.sheet) { root.querySelectorAll(":scope > :not(.sheet):not(.scrim)").forEach(hold); return; }
+    if (state.modal) { root.querySelectorAll(":scope > :not(.modal):not(.modal-scrim)").forEach(hold); return; }
+    if (!state.focus) return;
+    for (let node = $(`[data-card="${state.focus}"]`, root); node && node !== root; node = node.parentElement) {
+      [...node.parentElement.children].filter((el) => el !== node && !el.matches(overlay)).forEach(hold);
+    }
+  }
+
+  /* Lift one card (or none). Classes are changed in place so the transitions play. */
+  let revealTimer;
+  function setFocus(key) {
+    const previous = state.focus;
+    if (state.menu) { state.menu = null; render(); root.offsetHeight; }
+    state.focus = key;
+    root.classList.toggle("focus-on", Boolean(key));
+    root.querySelectorAll(".explainable").forEach((w) => w.classList.toggle("is-focused", w.dataset.card === key));
+    root.querySelectorAll('[data-action="focus"]').forEach((b) => b.setAttribute("aria-expanded", b.dataset.key === key));
+    applyInert();
+    $(`[data-action="focus"][data-key="${key || previous}"]`, root)?.focus({ preventScroll: true });
+    clearTimeout(revealTimer);
+    if (key) revealTimer = setTimeout(() => reveal(key), 360);
+  }
+
+  /* Once the panel has opened, scroll so the explanation is on screen. */
+  function reveal(key) {
+    const box = $(`[data-card="${key}"]`, root)?.getBoundingClientRect();
+    if (!box) return;
+    const below = box.bottom - window.innerHeight + 16;
+    const above = box.top - 16;
+    if (below > 0) window.scrollBy({ top: below, behavior: "smooth" });
+    else if (above < 0) window.scrollBy({ top: above, behavior: "smooth" });
+  }
+
   /* ---------------- render ---------------- */
   const root = document.getElementById("app");
-  function render() {
+  function render(focusTarget) {
+    const target = focusTarget || selectorFor(root.contains(document.activeElement) ? document.activeElement : null);
     let body;
-    if (state.page === "stub") body = stubView(D.scopeNodes[state.scope[state.scope.length - 1]]?.label || "Component view");
+    if (state.page === "stub") body = stubView(D.scopeNodes[state.scope[state.scope.length - 1]]);
     else body = state.persona === "unit" ? unitView() : agencyView();
-    root.className = state.explain ? "explain-on" : "";
-    root.innerHTML = header() + contextBar() + `<main>${body}</main>` + sheet() +
-      `<button class="btn btn-brand ask-ai"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Ask AI</button>`;
+    root.className = [state.explain && "explain-on", state.focus && "focus-on"].filter(Boolean).join(" ");
+    root.innerHTML = header() + contextBar() + `<main>${body}</main>` + `<div class="focus-veil" data-action="close-focus"></div>` + sheet() + driverModal();
     drawTrend();
-    if (state.sheet) $(".sheet .btn-icon")?.focus();
+    applyInert();
+    const next = state.sheet ? $(".sheet .btn-icon") : target ? $(target, root) : null;
+    next?.focus({ preventScroll: true });
   }
 
   root.addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-action], [data-explain]");
     if (!el) { if (state.menu) { state.menu = null; render(); } return; }
-    if (el.dataset.explain && !el.dataset.action) { state.sheet = el.dataset.explain; state.menu = null; render(); return; }
+    if (el.dataset.explain && !el.dataset.action) { sheetOpener = selectorFor(el); state.sheet = el.dataset.explain; state.menu = null; render(); return; }
     const a = el.dataset.action;
+    let focusTarget = selectorFor(el);
+    // Using any other control closes an open dropdown.
+    if (a !== "menu" && state.menu) { state.menu = null; $(".menu", root)?.remove(); }
     switch (a) {
-      case "toggle-explain": state.explain = !state.explain; break;
-      case "menu": state.menu = state.menu === el.dataset.menu ? null : el.dataset.menu; render(); return;
+      case "toggle-explain":
+        // Toggled in place (no redraw) so the panels can animate both ways.
+        state.explain = !state.explain;
+        root.classList.toggle("explain-on", state.explain);
+        el.setAttribute("aria-checked", state.explain);
+        showToast(`Explain mode ${state.explain ? "on" : "off"}`, "ph-function");
+        return;
+      case "menu":
+        state.menu = state.menu === el.dataset.menu ? null : el.dataset.menu;
+        // Open on the current choice where there is one, otherwise the first item.
+        render(!state.menu ? focusTarget : state.menu === "drill" ? ".menu .menu-item:not([disabled])" : '.menu [aria-checked="true"]');
+        return;
       case "persona": {
         const p = D.personas.find((x) => x.id === el.dataset.persona);
-        state.persona = p.id; state.scope = [...p.scope]; state.page = "dashboard"; state.menu = null; break;
+        state.persona = p.id; state.scope = [...p.scope]; state.page = "dashboard"; state.menu = null;
+        focusTarget = '[data-menu="avatar"]'; break;
       }
-      case "horizon": state.horizon = +el.dataset.index; break;
-      case "scenario": state.scenario = el.dataset.value; break;
+      case "horizon": state.horizon = +el.dataset.index; focusTarget = '[data-menu="horizon"]'; break;
+      case "scenario":
+        state.scenario = state.scenario === "decisions" ? "current" : "decisions";
+        state.revealProjection = state.scenario === "decisions";
+        break;
+      case "bundling": state.bundling = el.dataset.value; focusTarget = '[data-menu="bundle"]'; break;
       case "driver": state.driver = el.dataset.id; break;
       case "driver-view": state.driverView = el.dataset.value; break;
-      case "decide": state.decisions[el.dataset.id] = el.dataset.value; break;
-      case "close-sheet": state.sheet = null; break;
+      case "open-decision": state.openDecision = el.dataset.id; break;
+      case "decide":
+        state.decisions[el.dataset.id] = el.dataset.value;
+        // Undo reopens that step; deciding moves the checklist on to the next pending one.
+        state.openDecision = el.dataset.value === "pending" ? el.dataset.id : null;
+        // The clicked button is replaced, so move to the first action left on that row.
+        focusTarget = `[data-action="decide"][data-id="${el.dataset.id}"]`; break;
+      case "close-sheet":
+      case "close-modal": closeOverlays(); return;
+      case "expand-detail": state.modal = true; focusTarget = ".modal .btn-icon"; break;
+      case "focus": setFocus(state.focus === el.dataset.key ? null : el.dataset.key); return;
+      case "close-focus": setFocus(null); return;
       case "home": ev.preventDefault(); state.page = "dashboard"; break;
-      case "goto": { const t = document.getElementById(el.dataset.target); t && t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      case "goto": {
+        if (state.focus) setFocus(null);
+        if (state.modal) { state.modal = false; render(); }
+        showDecision(el.dataset.id); return;
+      }
       case "crumb": {
         const i = +el.dataset.index;
         if (i === state.scope.length - 1 && state.page !== "stub") return;
@@ -590,11 +976,21 @@
       case "drill": {
         const c = D.components.find((x) => x.id === el.dataset.id);
         D.scopeNodes[c.id] = D.scopeNodes[c.id] || { label: c.label, level: "Component" };
-        state.scope = ["enterprise", c.id]; state.page = "stub"; state.menu = null; break;
+        state.scope = ["enterprise", c.id]; state.page = "stub"; state.menu = null;
+        focusTarget = '.breadcrumb [aria-current="page"]'; break;
       }
     }
-    render();
+    render(focusTarget);
+    if (a === "decide" || a === "open-decision") showOpenStep();
   });
+
+  /* Redrawing puts the decision list back at the top; scroll just enough to show the open step. */
+  function showOpenStep() {
+    const list = $(".decision-list", root), step = $(".decision.is-open", root);
+    if (!list || !step) return;
+    const hidden = step.offsetTop + step.offsetHeight - list.scrollTop - list.clientHeight;
+    if (hidden > 0) list.scrollTop += Math.min(hidden, step.offsetTop - list.scrollTop);
+  }
 
   root.addEventListener("mouseover", (ev) => {
     const el = ev.target.closest("[data-tip]");
@@ -605,8 +1001,25 @@
   });
 
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && (state.sheet || state.menu)) { state.sheet = null; state.menu = null; render(); }
+    if (state.menu && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
+      const items = [...root.querySelectorAll(".menu .menu-item:not([disabled])")];
+      const step = ev.key === "ArrowDown" ? 1 : -1;
+      const at = items.indexOf(document.activeElement);
+      items[at < 0 ? 0 : (at + step + items.length) % items.length]?.focus();
+      ev.preventDefault();
+      return;
+    }
+    if (ev.key !== "Escape") return;
+    if (state.sheet || state.menu || state.modal) closeOverlays();
+    else if (state.focus) setFocus(null);
   });
+  // Lets a zoomed or narrow desktop window past the small-screen message.
+  $("#show-anyway").addEventListener("click", () => {
+    document.documentElement.classList.add("allow-small");
+    drawTrend(); // the chart couldn't measure itself while hidden
+    $(".brand", root)?.focus({ preventScroll: true });
+  });
+  wide.addEventListener("change", () => render());
   let rt;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawTrend, 120); });
 

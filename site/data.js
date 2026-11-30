@@ -12,6 +12,14 @@ window.VH = {
     { key: 120, label: "Day 120", short: "120d" },
   ],
 
+  // How far the bundling engine reaches when it drafts decisions. The case study names the three
+  // settings; the one-line meanings are our assumption. All figures here are for Balanced.
+  bundling: [
+    { id: "conservative", name: "Conservative", note: "Only the most urgent items" },
+    { id: "balanced", name: "Balanced", note: "Items due within 60 days" },
+    { id: "aggressive", name: "Aggressive", note: "Also pulls in later items" },
+  ],
+
   personas: [
     { id: "agency", name: "Agency leader", person: "Dir. R. Alvarez", initials: "RA", scope: ["enterprise"], built: true },
     { id: "program", name: "Program manager", person: "M. Chen", initials: "MC", built: false },
@@ -28,9 +36,9 @@ window.VH = {
     "1-901": { label: "1-901st Infantry Battalion", level: "Unit" },
   },
   components: [
-    { id: "arng", label: "Army National Guard", members: 21480, readiness: 81.2 },
+    { id: "arng", label: "Army National Guard", members: 21480, readiness: 81.1 },
     { id: "ang", label: "Air National Guard", members: 9310, readiness: 86.9 },
-    { id: "usar", label: "Army Reserve", members: 12204, readiness: 79.8 },
+    { id: "usar", label: "Army Reserve", members: 12204, readiness: 79.7 },
     { id: "usnr", label: "Navy Reserve", members: 5242, readiness: 85.1 },
   ],
 
@@ -112,13 +120,13 @@ window.VH = {
   decisions: [
     { id: "d1", priority: "critical", title: "Authorize mobile dental events",
       scope: "81st Readiness Division (Southeast), Army Reserve", owner: "Readiness system operations",
-      impact: 3.8, members: 1681, noShow: 9, cost: "$1.2M", driver: "dental", confidence: "High" },
+      impact: 3.8, members: 1681, noShow: 9, costM: 1.2, driver: "dental", confidence: "High" },
     { id: "d2", priority: "warning", title: "Shift PHA capacity before December drill",
       scope: "88th Readiness Division (Midwest), Army Reserve", owner: "Program office",
-      impact: 2.1, members: 695, noShow: 13, cost: "$0.4M", driver: "annual", confidence: "Medium" },
+      impact: 2.1, members: 695, noShow: 13, costM: 0.4, driver: "annual", confidence: "Medium" },
     { id: "d3", priority: "warning", title: "Bundle immunizations and labs at drill weekends",
       scope: "Texas Army National Guard, 4 battalions", owner: "State surgeon's office",
-      impact: 1.5, members: 512, noShow: 11, cost: "$0.3M", driver: "imm", confidence: "High" },
+      impact: 1.5, members: 512, noShow: 11, costM: 0.3, driver: "imm", confidence: "High" },
   ],
 
   // Explain-mode content: one consistent structure for every widget.
@@ -133,7 +141,7 @@ window.VH = {
     },
     trend: {
       title: "Readiness forecast",
-      summary: "Two projections from the same model: if nothing changes, and if every pending decision is approved and delivered at the expected no-show rate.",
+      summary: "Two projections from the same model: the current path, and the path if every decision you haven't dismissed is approved and delivered at the expected no-show rate. Turning on Projections adds that second line.",
       formula: "projected(day d) = Σ members P(MRC 1–2 at d)\n                 ÷ assigned members\n\nwith decisions: booked capacity += approved events\n                × (1 − forecast no-show rate)",
       ai: "The model runs for every member, then rolls up to unit, component and enterprise. Decision impact is simulated, not assumed: each approved event adds capacity, reduced by its forecast no-show rate.",
       aiTag: "Forecast model v3.2 · scenario simulation",
@@ -150,7 +158,7 @@ window.VH = {
     decisions: {
       title: "Decision queue",
       summary: "AI-drafted actions ranked by readiness gained per dollar. Impact is net of the forecast no-show rate.",
-      formula: "impact = members newly ready at day 90\n         × (1 − no-show rate) ÷ assigned members\n\npriority = critical if a component falls below\n           target without it",
+      formula: "impact = day-90 readiness with the decision\n         − day-90 readiness without it\n\nrank = impact ÷ estimated cost (pts per $1M)\n\nall three: 85.0% + 3.8 + 2.1 + 1.5 = 92.4%",
       ai: "The bundling engine groups members with 2 or more indicators due within 60 days into a single visit, then sizes events against open vendor capacity.",
       aiTag: "Bundling engine · Balanced setting",
       sources: [["Contract scheduling system", "Hourly"], ["Vendor capacity inventory", "Daily"], ["Historical no-show rates", "Weekly"]],

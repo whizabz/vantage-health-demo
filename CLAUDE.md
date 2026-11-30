@@ -11,7 +11,7 @@ This is an interview UX case study: a redesign of a multi-persona readiness dash
 4. Skim **`docs/rationale-notes.md`**: raw material for the final rationale deck.
 
 ## End of every working chunk
-- Commit and push (`git add -A`, `git commit`, `git push`) so the other machine can pick the work up. Small, descriptive commits.
+- **Commit only when the user says to.** Don't commit or push on your own, and don't assume one approval covers later changes. When asked, keep commits small and descriptive; pushing is what lets the other machine pick the work up.
 - The user's commits use their GitHub no-reply email. Set it in the repo's local git config on a new machine if it's missing: `git config user.email "7761263+whizabz@users.noreply.github.com"` and `git config user.name "Abhimanyu Sirothia"`.
 
 ## Files you must keep up to date (all tracked in git)
@@ -25,7 +25,7 @@ This is an interview UX case study: a redesign of a multi-persona readiness dash
   - `styles.css`: design tokens and all components. Reuse these; don't invent one-off styles.
   - `data.js`: the single data model (`window.VH`). Includes the Explain-mode content for each widget.
   - `app.js`: state, views and rendering.
-- `serve.ps1`: Windows local preview at http://localhost:5173. On Mac: `cd site && python3 -m http.server 5173`.
+- `serve.ps1`: Windows local preview at http://localhost:5173. On Mac: the `site-mac` config in `.claude/launch.json`, or `cd site && python3 -m http.server 5173`.
   - Opening `index.html` as a file shows a blank page; it needs a server.
 - The assignment PDF is **not** in git (it's confidential, and `.gitignore` excludes it). Ask the user if you need it.
 
@@ -34,5 +34,5 @@ This is an interview UX case study: a redesign of a multi-persona readiness dash
 - **One component system:** shadcn-style. Every new component uses the existing tokens.
 - **Accessibility:** status is always color + shape + label (critical = square, warning = triangle, good = circle).
 - **Data:** the data model and what each widget shows can't change. Only presentation can.
-- **Brand:** "Vantage Health", with a plain orange circle as the logo.
+- **Brand:** "Vantage Health", with an orange circle outline as the logo.
 - **Scope:** personas are Agency leader and Unit commander, with Service member (mobile + desktop) as a stretch goal. Proof-point order: pie chart (done) → tile row → roster table.
