@@ -93,11 +93,11 @@
   const readinessOf = (id) =>
     id === "enterprise" ? D.enterprise.readiness.current[0]
     : id === "1-901" ? D.unit.readyToday
-    : D.components.find((c) => c.id === id)?.readiness ?? null;
+    : D.components.find((c) => c.id === id)?.readiness ?? D.scopeNodes[id]?.readiness ?? null;
   const membersOf = (id) =>
     id === "enterprise" ? D.enterprise.members
     : id === "1-901" ? D.unit.members
-    : D.components.find((c) => c.id === id)?.members ?? null;
+    : D.components.find((c) => c.id === id)?.members ?? D.scopeNodes[id]?.members ?? null;
   /* The closest level above `index` that has a readiness figure. */
   const figureAbove = (index) =>
     state.scope.slice(0, index).reverse().find((id) => readinessOf(id) !== null);
@@ -931,7 +931,7 @@
              </div>
            </div>
            ${meterToday(value)}
-           <p class="level-note">This demo has no forecast or other signals for this component, so none are shown.</p>`;
+           <p class="level-note">This demo has no forecast or other signals for this ${D.scopeNodes[id].level.toLowerCase()}, so none are shown.</p>`;
     return `
     <article class="card hero" aria-labelledby="level-title">
       ${cardHead("level", "level-title", `${name} readiness`, "Medically ready today (MRC 1–2)")}

@@ -35,7 +35,9 @@ window.VH = {
     ang: { label: "Air National Guard", level: "Component" },
     usar: { label: "Army Reserve", level: "Component" },
     usnr: { label: "Navy Reserve", level: "Component" },
-    tx: { label: "Texas", level: "Region" },
+    // SAMPLE DATA: the case study gives no figures for Texas. These are invented to sit between the
+    // Army National Guard (81.1% of 21,480) and the battalion below (91.7% of 508).
+    tx: { label: "Texas", level: "Region", members: 6240, readiness: 83.6 },
     "1-901": { label: "1-901st Infantry Battalion", level: "Unit" },
     ortiz: { label: "SSG Ortiz", level: "Service member" },
     // Example levels: they can be chosen, but open a "not built in this demo" page and
@@ -51,7 +53,7 @@ window.VH = {
     "tx-example": { label: "Example battalion", level: "Unit", placeholder: true },
   },
   // What opens below each level. The case study gives one full path to a member
-  // (arng, tx, 1-901, ortiz); the other entries are examples. Missing figures aren't filled in.
+  // (arng, tx, 1-901, ortiz); the other entries are examples and carry no figures.
   children: {
     enterprise: ["arng", "ang", "usar", "usnr"],
     arng: ["tx", "arng-ca", "arng-fl"],
@@ -267,7 +269,7 @@ window.VH = {
   explain: {
     level: {
       title: "Readiness at this level",
-      summary: "Share of this level's members who are MRC 1 or 2 today, compared with the 90% target and the level above. It shows only where this demo has a figure.",
+      summary: "Share of this level's members who are MRC 1 or 2 today, compared with the 90% target and the level above. It shows only where this demo has a figure. Texas's figures are sample data, not from the source.",
       formula: "readiness = members at MRC 1 or 2\n            ÷ members at this level\n\ngap = this level − the level above",
       ai: "No AI. Today's value is measured. This demo has no forecast for a component or a region.",
       aiTag: "Measured value",

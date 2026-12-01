@@ -99,7 +99,7 @@ const SHOTS = [
     crop: { els: [".context-bar", '[data-card="below"]'], pad: 0, bottom: 20 },
     marks: [
       [1, ".breadcrumb ol", { pad: 6 }],
-      [2, ".grid-hero .card, .page .hero", { pad: 4 }],
+      [2, ".grid-hero .card, .page .hero", { pad: 4, corner: "l" }],
       [3, '[data-card="below"] .level-rows', { pad: 2, corner: "l" }],
     ],
   },
