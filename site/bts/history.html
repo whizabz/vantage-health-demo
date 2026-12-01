@@ -8,9 +8,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<!-- Shown instead of the page on phones (see styles.css, "Phones"). -->
+<div class="phone-message">
+  <span class="phone-mark" aria-hidden="true"></span>
+  <h1>Please use a desktop</h1>
+  <p>These pages are designed for larger screens. Open them on a desktop or laptop.</p>
+</div>
 
 <header class="top">
   <div class="wrap">
@@ -40,6 +48,7 @@
 <nav class="toc" aria-labelledby="toc-title">
   <p id="toc-title">Contents</p>
     <a href="#approach">How I worked</a>
+    <a href="#design">Design decisions</a>
     <a href="#setup">Setting up</a>
     <a href="#takeover">Picking it up</a>
     <a href="#agency">Agency leader</a>
@@ -61,6 +70,59 @@
       <div><h3>Keep the final say</h3><p>I took the recommendations that held up and overruled the others. <span>Prompts 3 and 65</span></p></div>
     </div>
     <p class="note">A <b>course correction</b> is where I overrode Claude's recommendation or changed what it had built. Quoted prompts are my words, shortened, with filler and typos tidied. The first day ran on another computer, so those entries are summaries.</p>
+  </section>
+
+  <!-- ---------- Design decisions ---------- -->
+  <section class="block" id="design" aria-labelledby="design-title">
+    <p class="kicker">Design decisions</p>
+    <h2 id="design-title">Type, icons, components and color</h2>
+    <p class="intro">One set of each, shared by both personas.</p>
+    <div class="design">
+
+      <div class="panel">
+        <h3>Type</h3>
+        <div class="specimen type-specimen" aria-hidden="true">
+          <span class="type-big">Aa</span>
+          <span class="type-weights"><span style="font-weight:400">Regular</span><span style="font-weight:500">Medium</span><span style="font-weight:600">Semibold</span><span style="font-weight:700">Bold</span></span>
+          <span class="type-sizes"><span style="font-size:34px">82.3%</span><span style="font-size:22px">22</span><span style="font-size:18px">18</span><span style="font-size:16px">16</span><span style="font-size:14px">14</span><span style="font-size:13px">13</span><span style="font-size:12px">12</span></span>
+        </div>
+        <p><b>Inter only, with no serif.</b> The headline figure is 56px; everything else steps down from 22px to 12px. Numbers that need to line up use equal-width digits.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Icons</h3>
+        <div class="specimen icon-specimen" aria-hidden="true">
+          <i class="ph ph-function"></i><i class="ph ph-list-checks"></i><i class="ph ph-sparkle"></i><i class="ph ph-chart-bar"></i><i class="ph ph-table"></i><i class="ph ph-users"></i><i class="ph ph-sliders-horizontal"></i><i class="ph ph-arrow-square-out"></i><i class="ph-fill ph-triangle"></i><i class="ph-fill ph-square"></i><i class="ph-fill ph-pentagon"></i><i class="ph-bold ph-check"></i>
+        </div>
+        <p><b>Phosphor for every icon.</b> Outline for controls, filled for status shapes and the selected view, bold for check marks.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Components</h3>
+        <div class="specimen part-specimen" aria-hidden="true">
+          <span class="part-button is-dark"><i class="ph ph-check"></i>Approve</span>
+          <span class="part-button"><i class="ph ph-x"></i>Dismiss</span>
+          <span class="part-check"><b><i class="ph-bold ph-check"></i></b>Projections</span>
+          <span class="part-status"><i class="ph-fill ph-square"></i>At risk</span>
+          <span class="part-badge"><i class="ph ph-sparkle"></i>AI forecast</span>
+          <span class="part-explain"><i class="ph ph-function"></i></span>
+        </div>
+        <p><b>One system, in the style of shadcn/ui,</b> written in plain CSS: shared spacing, hairline borders and corners of 6, 10 and 14px. A control looks and behaves the same wherever it appears.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Color</h3>
+        <ul class="specimen swatches">
+          <li><i style="background:#faf8f2"></i><b>Beige</b><span>Page</span></li>
+          <li><i style="background:#ff612b"></i><b>Orange</b><span>Brand, selection, focus, Ask AI</span></li>
+          <li><i style="background:#18181b"></i><b>Near black</b><span>Text and main actions</span></li>
+          <li><i style="background:#2a78d6"></i><b>Blue</b><span>Data in charts</span></li>
+          <li><i style="background:#6250d6"></i><b>Violet</b><span>AI badges only</span></li>
+          <li class="is-status"><span class="shapes" aria-hidden="true"><i class="ph-fill ph-triangle"></i><i class="ph-fill ph-square"></i><i class="ph-fill ph-pentagon"></i></span><b>Green, amber, red</b><span>Status only</span></li>
+        </ul>
+        <p><b>The beige and orange come from the original product.</b> Orange is rationed so it keeps one meaning. Purple explanation panels were tried and dropped.</p>
+      </div>
+    </div>
   </section>
 
   <section class="block" id="setup" aria-labelledby="setup-title">

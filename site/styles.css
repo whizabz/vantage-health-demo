@@ -975,8 +975,10 @@ html:has(.member-sheet:not(.is-leaving)) { overflow: hidden; scrollbar-gutter: s
 .prose p, .prose li { color: var(--ink-2); }
 
 /* ---------- Small screens ---------- */
-/* These views are desktop only. Below 768px a message replaces the app. "Show it anyway" stays
-   because zooming a desktop browser also narrows the page, and zoomed readers must not be locked out. */
+/* These views are desktop only: on a phone, or in a window below 768px, a message replaces the app.
+   A desktop window gets "Show it anyway", because zooming narrows the page too and zoomed readers
+   must not be locked out. A phone, held either way, gets the message alone. A phone asked for the
+   desktop site lays the page out 980px wide or more, so it gets the app. */
 .small-screen { display: none; }
 @media (max-width: 767.98px) {
   html:not(.allow-small) #app { display: none; }
@@ -988,6 +990,13 @@ html:has(.member-sheet:not(.is-leaving)) { overflow: hidden; scrollbar-gutter: s
 .small-screen h1 { margin: 8px 0 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; }
 .small-screen p { margin: 0; max-width: 36ch; color: var(--ink-2); }
 .small-screen .btn { margin-top: 8px; }
+@media (pointer: coarse) and (max-width: 767.98px), (pointer: coarse) and (max-width: 979.98px) and (max-height: 599.98px) {
+  html #app, .small-screen .btn, .small-screen .widen { display: none; }
+  html .small-screen {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    min-height: 100vh; min-height: 100dvh; padding: 32px 24px; text-align: center;
+  }
+}
 
 /* ---------- Responsive ---------- */
 /* The narrowest rules only matter after "Show it anyway". */
