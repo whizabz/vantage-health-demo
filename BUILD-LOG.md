@@ -641,3 +641,140 @@ A running history of how this case study was built with Claude: the prompts used
 ### Prompt 94: Push
 **What I asked:** Push.
 - Nothing was waiting on the branch, so Claude read this as commit and push: Prompts 90 to 93 (the slide-over record, its header and the dropped label) went up in one commit.
+
+### Prompt 95: Set the list for the next day
+**What I asked:** We're not doing the Service member view or the Ask AI panel. Tomorrow: the tile row and roster table proof points; no full accessibility audit; review the "Flagged members" line and the open question; and remove the orange highlight that one row on every view carries. Keep these handy, don't do them now.
+- Nothing was built.
+
+### Prompt 96: Tile row, roster, flagged line, watch items and the orange highlight
+**What I asked:** The list from Prompt 95, now to be done.
+
+**Questions Claude asked, and my answers:**
+1. Tile row: compare and rank (recommended, worst status first), one signals card, or compare in the original order? **"I want to always keep the order so things are in the same place whenever someone comes in. I am interested in what option 1 and 2 would look like. Can you make both so I can see and then tell you."**
+2. Roster: group by outcome (recommended), sortable columns, or both? **Grouped and sortable.**
+3. The "Flagged members…" line: **move into the ƒ panel** (recommended).
+4. Who can approve decisions: owner only (recommended), higher levels too, or leave open? **Leave open, state it.**
+5. The battalion's What to watch items in the record drawer: **add, collapsed** (recommended).
+
+- **⚠ Course correction:** the orange edge on rows is gone: the selected readiness driver, the row you came from after going up, and the open member row. Selection is a neutral fill; the row you came from has no visible mark (screen readers still hear "Last opened").
+- **⚠ Course correction:** the tiles keep their order (contract, compliance, alerts) instead of Claude's worst-status-first.
+- **⚠ Course correction:** the roster is grouped **and** sortable, over Claude's grouping alone.
+- **⚠ Course correction:** approval rights are left as they are, over Claude's "owner only". The rationale lists them as an assumption to confirm.
+- **Tile row, two versions to choose from:** `?tiles=cards` (default) keeps three cards; `?tiles=list` is one "Other enterprise signals" card with a row per signal and one ƒ button. Both show each value against its reference: spend against period elapsed, compliance against its target (scale 90–100%, labelled), and alerts split into safety and system downtime. All figures from the original remain.
+- **Roster:** three groups (Will lose ready status by day 90, Not ready today, Staying ready) with counts; headings stay in view while their members scroll. Member, Needs attention, MRC and Risk sort within each group, highest risk first by default. Today's status moved into Needs attention; MRC shows today → day 90; risk has a small bar, dropped in a narrow card. With AI-guided action on, members move between groups (4 losing ready status becomes 2).
+- **Flagged line:** removed from the card. The ƒ panel says what AI-guided action does and that "flagged" means forecast to lose ready status, which is **our assumption** (it matches the four sample members whose figures change).
+- **Watch items:** a closed "What to watch" section at the foot of Ortiz's record with the source's three items, marked as battalion-wide.
+- Checked in the preview at 1440, 1100 and 768 wide: sorting, grouping, search, filters, both tile versions, the drawer and the explain panel, with no errors; no row carries an orange edge. Fixed while testing: a clipped roster column and uneven tiles at 1100. Not checked with a screen reader or with reduced motion on.
+- Open: which tile version to keep.
+
+### Prompt 97: Keep the tile cards
+**What I asked:** Keep the cards.
+- The three cards are the tile row. The one-card list version, its explanation entry and the `?tiles=` switch are removed. This matched Claude's recommendation: the assignment names the tile row, and each signal keeps its own ƒ explanation.
+- Checked in the preview at 1440 wide: the original order, a tile's explanation, no errors.
+
+### Prompt 98: The rationale as a web page with annotated screenshots
+**What I asked:** The rationale can be a responsive web page, with screenshots of what we decided, text beside each, and circles or arrows showing what we mean. While it was being built: show me one or two screenshots first, so I can say whether it's heading the right way.
+- **⚠ Course correction:** Claude stopped building the full page and mocked up two sections (First look, Roster table) for review.
+- In `docs/rationale-web/`: the screenshot on the left, then a "Before" line, numbered notes and a "Why". Numbered magenta outlines match the notes; magenta isn't used in the product.
+- `capture.mjs` takes the screenshots from the running prototype and records where each outline goes, so they can be retaken after design changes. It uses a hidden browser with a throwaway profile (Brave here, since Chrome isn't installed).
+- Claude's calls to confirm: no screenshots from the assignment PDF (it's confidential and kept out of git); the one-page rationale stays, because the assignment asks for about one page.
+- Waiting on: whether this direction is right.
+
+### Prompt 99: Simpler path, a slash trail and a quieter chart
+**What I asked:** No member dropdown at the end of the path, since a row in the list opens the side panel. Drop the word "Unit" under the battalion's name and show where it sits with forward slashes. The notes under the Impact by day 90 labels make it too complex: remove them or show them on hover.
+- **⚠ Course correction:** the member dropdown Claude built is removed. The path stops at the unit; members open from their row or from What to watch.
+- **⚠ Course correction:** the line under the title reads "Army National Guard / Texas · 508 service members · Data as of …". Claude applied the same rule to component, region and example pages (no level word; example pages still say "Example region" or "Example unit"). The enterprise page is unchanged.
+- **⚠ Course correction:** the chart notes show on hover. Screen readers still read them beside each label, and the card's ƒ panel now explains the same things. The rows share out the card's height.
+- Claude's call to confirm: the slash trail is plain text, not links; the dropdowns and Back do the navigating.
+- Checked in the preview at 1440 wide: the hover note, opening and closing a record, going up with the dropdowns, the example pages and a direct member address, with no errors. Not checked with a keyboard or screen reader on the chart.
+
+### Prompt 100: Today on the y-axis; the rationale page waits until the end
+**What I asked:** The rationale page's direction looks good, so build it at the end instead of after every change. Make Today line up with the y-axis on the forecast chart; it's odd that it starts a little way in.
+- **⚠ Course correction:** the gap Claude had left before Today (to keep its highlight clear of the axis) is removed. Today, its dot and its dotted line sit on the y-axis, and clicking the chart still picks the nearest horizon.
+- **⚠ Course correction:** the rationale page and its screenshots are built once, after the design changes are finished. This also answers Prompt 98: the direction is approved.
+- Checked in the preview at 1440 and 800 wide: the position, picking Today and Day 90 on the chart, and Projections, with no errors.
+
+### Prompt 101: Preferences, with no separate accessibility group
+**What I asked:** Which accessibility features might we need? A "Preferences" item in the avatar menu could open a modal with preferences such as reduced motion; suggest others to include as a demo. Never call out accessibility preferences separately: they're preferences like any other. Remember this.
+- **Rule added:** one list of preferences, with no "Accessibility" group or label.
+- Claude suggested motion, contrast, text size, chart notes (on hover or always shown), table density and how long confirmation messages stay, with the working ones driving the prototype.
+- Not built yet. Waiting on: whether to build it, and whether the choices should take effect.
+
+### Prompt 102: Components moves under the decision queue
+**What I asked:** The Components card takes too much space for the little it shows. Move it below the decision queue, as in the unit view.
+- On the enterprise page it now sits in the right column under the queue, and the drivers chart moves up to follow the tiles.
+- **⚠ Course correction:** the queue no longer stays in view on this page. The right column scrolls with the page, like the unit view's. Claude had pinned the queue as a trial.
+- Component and region pages are unchanged: their list of the level below is the main content under the headline.
+- Narrow screens keep the same order as before: tiles, queue, Components, drivers.
+- Checked in the preview at 1440, 1100 and 768 wide: layout, both "review" buttons reaching the queue, opening a component and coming back to its row, and its explanation, with no errors.
+
+### Prompt 103: Build the Preferences dialog
+**What I asked:** Build the preferences modal. Leave text size out, since the browser handles that; the others make sense.
+- **⚠ Course correction:** no text size setting, over Claude's suggestion.
+- Built: **Preferences** in the avatar menu, below the personas, opening a dialog with Motion, Contrast, Chart notes, Table density and Confirmation messages. One list, no "Accessibility" label. All five take effect.
+- Claude's calls to confirm: changes apply at once, with Done to close (no Save or Reset); choices are saved in the browser; compact density shows seven members instead of five in the same space; the display-only ideas (appearance, time format, charts as tables) are left out.
+- Motion styles now follow one setting that includes the device's, and "Reduced" also stops transitions and smooth scrolling.
+- Checked in the preview: each preference, saving across a reload, opening and closing (button, Escape, outside click), the driver dialog still working, and the dialog at 768x600, with no errors. Preview reset to the defaults afterwards. Not checked with a screen reader.
+
+### Prompt 104: Which drivers are darker, and a Demo view submenu
+**What I asked:** On "What's driving non-readiness": why is only one bar darker? Should there be a threshold above which bars are dark, with the rest for information? Is the value of the table seeing proper numbers, and shouldn't it highlight the same rows? In the avatar menu, move the personas into a "Demo view" submenu, remove the demo footer, and leave just Demo view and Preferences.
+- Answer: only the first-ranked bar was darker; the selected row is shown by its fill.
+- **Claude's call to confirm:** dark = the largest groups that together make up at least half (ties included), over a fixed percentage. Today 19 + 17 + 14 = 50%, so three; at day 120 a tie makes it four (66%).
+- The same groups carry a filled number and bold name in the chart and the table. The headline states the total, a key explains the mark, and the explanation panel gives the rule. The table also gained the rank column, the pending-decision marker and the total line.
+- Driver names no longer cut off at 1440.
+- Avatar menu: **Demo view** (submenu to the left, on hover, click or left arrow) and **Preferences**. Opened by mouse, focus stays on the avatar. Footer removed.
+- Checked in the preview: both views at every horizon at 1440, the layout at 1100 and 768, the submenu by mouse and keyboard, switching persona and back, with no errors. Not checked with a screen reader.
+
+### Prompt 105: Keep the half rule
+**What I asked:** Keep that rule.
+- **Confirmed:** darker driver bars are the largest groups that together make up at least half of non-readiness, ties included (the rule proposed in Prompt 104, over a fixed percentage).
+
+### Prompt 106: The Demo view chevron
+**What I asked:** The chevron on Demo view faces the wrong way.
+- **⚠ Course correction:** it points right, the usual sign of a submenu, over Claude's left-pointing one (the list still opens to the left, where there's room). Right arrow now opens it from the keyboard too.
+- Checked in the preview: the chevron, and opening and closing with the arrow keys, with no errors.
+
+### Prompt 107: Build the full web rationale
+**What I asked:** We're good; build the full rationale page.
+- Built `docs/rationale-web/index.html`: 15 retaken screenshots with numbered circles (one arrow) beside the text, covering first look, organization, explainability, drill-down, the proof point, tiles and roster, and preferences, then the status scale, a two-persona comparison and what's assumed, sampled or left out.
+- **Claude's calls to confirm:** tall screenshots sit in a narrower column; selecting a screenshot opens it full size (for phones); the drivers section has a second shot of the table; no test plan (written separately).
+- "Before" lines were checked against the assignment's screenshots and wording. None of those screenshots are in the page.
+- Not published; it opens from the file and needs a network connection for the font and the status icons.
+- Checked in a hidden browser at 1366, 800 and 390 wide: images load, section links resolve, circle and note counts match, pointing at a note picks out its circle, no sideways scroll, no errors. Not checked with a screen reader or printed.
+
+### Prompt 108: A floating table of contents
+**What I asked:** Turn the section chips at the top of the rationale page into a table of contents floating in the blank area on the left or right, like on a blog.
+- From 1100px wide it's a list that stays on the left and highlights the section being read. **Claude's call to confirm:** left rather than right, with its own column, because the wide screenshots leave no free space to float over. Narrower screens keep the chips.
+
+### Prompt 109: Screenshots in a lightbox (sent while 108 was in progress)
+**What I asked:** Clicking a screenshot opens it full screen and I have to go back; use a lightbox.
+- Screenshots now open over the page. ×, Escape or the dark area closes it, and the reading position stays. When the window is too small to show actual size, selecting the picture switches between fitted and actual size. Command-click still opens a new tab.
+- **Claude's call to confirm:** the enlarged picture is clean, without the circles, since their notes are out of view.
+- Both checked with real clicks and keys in a hidden browser at 1728, 1366, 1100, 1099 and 390 wide, with no errors. Not tried in Safari or with a screen reader.
+
+### Prompt 110: Scroll to a section instead of snapping
+**What I asked:** Animate the scroll to the chosen place.
+- The section links now glide to their section. With reduced motion set on the device they jump, as before. Checked with real clicks in a hidden browser for all nine links.
+
+### Prompt 111: Remove the annotation note (sent while 110 was in progress)
+**What I asked:** Remove the line explaining the magenta circles and how to use them.
+- **⚠ Course correction:** removed, over Claude's note telling readers the circles aren't part of the product.
+
+### Prompt 112: Jobs to be done as the title
+**What I asked:** The decisions read as jobs-to-be-done: work out each persona's job, then give them the right tools. Is that right? If so, make it the rationale's title.
+- Answer: mostly. Screens are organized around what each persona has to answer and do. Two limits: the jobs come from the brief's persona questions, not user research, and the shared parts serve every persona rather than one job.
+- Title on both rationale pages is now "Designed around each persona's job to be done" (was "Answer each persona's question first"), and the introduction says where the jobs come from.
+
+### Prompt 113: Everything competes for attention
+**What I asked:** Instead of saying the widgets ask for attention equally, say everything is competing for attention.
+- **⚠ Course correction:** both rationale pages now open "The current dashboard works, but everything on it is competing for attention."
+
+### Prompt 114: Where the jobs come from (sent while 113 was in progress)
+**What I asked:** Drop "which I read from the question the brief gives them."
+- **⚠ Course correction:** removed from both pages, over Claude's wording that said where the jobs come from. The sentence now reads "Each persona has a job to do, so each screen answers what they need to know, then offers the tools to act, then shows the evidence." The working notes still record that the jobs come from the brief, not user research.
+
+### Prompt 115: Highlight the sides rule
+**What I asked:** Highlight the nuance we picked out: the number of sides on a status shape is how much attention it needs.
+- Web page: a new **Status shapes** section, "More sides, more attention", right after First look, with the three shapes large, their side counts and an attention arrow, plus the old shapes as "Before" and the testing caveat. It's in the contents list.
+- **Claude's call to confirm:** moved up from the One system section (now just the two-persona table and notes) so it isn't buried.
+- One-pager: "More sides, more attention" in bold in the Accessibility row.
