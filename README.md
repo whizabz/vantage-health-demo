@@ -46,7 +46,7 @@ Press `Ctrl+C` in the terminal to stop the preview.
 ### If something goes wrong
 
 - **Port 5173 is in use:** pick another, with `python3 serve.py 5174` on Mac or Linux, or by adding `-Port 5174` to the Windows command. Then use that number in the addresses above.
-- **"Small screen" message:** the prototype is designed for desktop widths. Widen the window.
+- **"Please use a desktop" message:** the prototype is designed for desktop widths. Widen the window. A phone shows only this message unless its browser asks for the desktop site.
 
 ## What's where
 

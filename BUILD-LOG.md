@@ -859,3 +859,22 @@ A running history of how this case study was built with Claude: the prompts used
 - New `README.md`: clone, start the preview on Mac/Linux or Windows, the two addresses, common problems, and what's where. The Windows command wasn't run (no Windows machine here).
 - Opening `site/index.html` as a file did show the app in a Mac browser, unlike the note in `CLAUDE.md`; the README just says to use the preview.
 - Committed in three pieces and pushed. A command mistake first gave two commits the wrong messages; Claude rewrote them before anything was pushed.
+
+### Prompt 133: Design decisions in Behind the scenes (sent while 132 was in progress)
+**What I asked:** A page, or just a little section in How it was built, on the design decisions: type, icons, components and colors.
+- A **Design decisions** section on How it was built, after "How I worked", with a contents link. Four cards, each a live specimen above a short note. Reasons come only from what was already recorded; no new reason was made up for choosing Inter.
+- Not a separate page, so the three tabs stay as they are.
+- Checked in headless Brave at 1440, 1024 and 390.
+
+### Prompts 134–135: Nothing runs on a phone (sent while 133 was in progress)
+**What I asked:** Don't do anything for the phone; show the message if someone opens this there, without "Show it anyway". It's fine if someone asks their phone for the desktop site and then sees it.
+- **⚠ Course correction:** Claude was fixing the new section's phone-width layout; the phone-only fix was dropped.
+- A phone, held either way, shows only "Please use a desktop", on the prototype and all three BTS pages. No button, and no "or make this window wider".
+- Asked for the desktop site (a page 980px wide or more), the phone gets the page.
+- **Claude's calls to confirm:** applying it to the BTS pages too; leaving tablets and narrow desktop windows as before, with "Show it anyway" still there for zoomed desktop readers.
+- Checked in headless Brave with emulated phones, tablets and desktop windows. Not tried on a real phone.
+
+### Prompt 136: Push, and an unlisted repository?
+**What I asked:** Push any changes. Can the GitHub repository be public but unlisted, so only people with the link can find and view it?
+- Committed and pushed Prompts 133–135.
+- GitHub has no unlisted setting: a repository is public or private. Visibility not changed.
