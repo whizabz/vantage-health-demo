@@ -10,14 +10,8 @@
     {
       "name": "site-mac",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5173", "--bind", "127.0.0.1", "--directory", "site"],
+      "runtimeArgs": ["serve.py"],
       "port": 5173
-    },
-    {
-      "name": "docs-mac",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5174", "--bind", "127.0.0.1", "--directory", "docs/rationale-web"],
-      "port": 5174
     }
   ]
 }

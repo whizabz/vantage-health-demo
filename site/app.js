@@ -205,7 +205,8 @@
     </header>`;
   }
 
-  /* Two entries: "Demo view", which opens the personas to the side, and Preferences. */
+  /* "Demo view", which opens the personas to the side, and Preferences. Below the line, "BTS" (behind
+     the scenes) opens the pages about this redesign in a new tab; they aren't part of the product. */
   function avatarMenu() {
     return `
     <div class="menu account-menu" role="menu" aria-label="Account menu" style="right:0; top:42px">
@@ -229,6 +230,10 @@
       <button class="menu-item" role="menuitem" data-action="preferences">
         <span class="menu-icon" aria-hidden="true"><i class="ph ph-sliders-horizontal"></i></span>Preferences
       </button>
+      <div class="menu-sep" role="separator"></div>
+      <a class="menu-item" role="menuitem" href="bts/index.html" target="_blank" rel="noopener" aria-label="BTS, behind the scenes (opens in a new tab)">
+        <span class="menu-icon" aria-hidden="true"><i class="ph ph-film-slate"></i></span>BTS<i class="ph ph-arrow-square-out menu-caret" aria-hidden="true"></i>
+      </a>
     </div>`;
   }
 
@@ -1803,6 +1808,9 @@
   });
 
   root.addEventListener("click", (ev) => {
+    // A link in a menu opens by itself. The menu closes afterwards, because a link that has already
+    // been redrawn away isn't followed.
+    if (ev.target.closest("a.menu-item")) { setTimeout(() => { state.menu = null; render('[data-menu="avatar"]'); }); return; }
     const el = ev.target.closest("[data-action], [data-explain]");
     if (!el) { if (state.menu) { state.menu = null; render(); } return; }
     if (el.dataset.explain && !el.dataset.action) { sheetOpener = selectorFor(el); state.sheet = el.dataset.explain; state.menu = null; render(); return; }
@@ -1958,6 +1966,12 @@
         ev.preventDefault();
         return;
       }
+    }
+    // Space chooses a menu item; links only do that with Enter on their own.
+    if (ev.key === " " && document.activeElement?.matches("a.menu-item")) {
+      document.activeElement.click();
+      ev.preventDefault();
+      return;
     }
     if (state.menu && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
       // Arrows move within the menu that has focus, not into its submenu.

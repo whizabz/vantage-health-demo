@@ -23,6 +23,11 @@ h1 { margin: 36px 0 0; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; fon
 .tabs a { padding: 7px 12px; border-radius: 8px; color: var(--ink-3); font-size: 13.5px; font-weight: 500; text-decoration: none; }
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current] { background: var(--surface); box-shadow: 0 0 0 1px var(--border-strong); color: var(--ink); font-weight: 600; }
+/* The way to the prototype: set apart from the tabs, since it leaves these pages */
+.topbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.open-site { display: inline-flex; align-items: center; gap: 6px; padding: 7px 0 7px 16px; border-left: 1px solid var(--border-strong); color: var(--ink); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.open-site:hover { text-decoration: underline; text-underline-offset: 3px; }
+.open-site i { font-size: 16px; }
 
 /* Section links glide to their section, unless the device asks for reduced motion */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
@@ -260,6 +265,7 @@ blockquote { margin: 8px 0 0; padding: 12px 16px; border: 1px solid var(--border
 @media (min-width: 961px) and (max-width: 1360px) { .columns.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
   .wrap { width: calc(100% - 32px); }
+  .open-site { padding-left: 12px; border-left: 0; } /* wraps under the tabs, in line with them */
   .ring { border-width: 1.5px; border-radius: 5px; }
   .ring .badge { width: 16px; height: 16px; font-size: 10px; top: -11px; left: -11px; box-shadow: 0 0 0 1.5px #fff; }
   .ring[data-corner="tr"] .badge { left: auto; right: -11px; }

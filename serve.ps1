@@ -1,7 +1,7 @@
 # Minimal static server for local preview of ./site (no Node/Python needed).
 param([int]$Port = 5173)
 $root = Join-Path $PSScriptRoot "site"
-$types = @{ ".html"="text/html; charset=utf-8"; ".css"="text/css; charset=utf-8"; ".js"="text/javascript; charset=utf-8"; ".svg"="image/svg+xml"; ".png"="image/png"; ".json"="application/json" }
+$types = @{ ".html"="text/html; charset=utf-8"; ".css"="text/css; charset=utf-8"; ".js"="text/javascript; charset=utf-8"; ".svg"="image/svg+xml"; ".png"="image/png"; ".webp"="image/webp"; ".json"="application/json" }
 $listener = [System.Net.HttpListener]::new()
 $listener.Prefixes.Add("http://localhost:$Port/")
 $listener.Start()

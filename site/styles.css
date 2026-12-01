@@ -305,7 +305,7 @@ a { color: inherit; }
 .menu-item {
   display: flex; align-items: center; gap: 10px; width: 100%;
   padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: none;
-  text-align: left; font-size: var(--text-sm); cursor: pointer;
+  text-align: left; font-size: var(--text-sm); text-decoration: none; cursor: pointer;
 }
 .menu-item:hover:not([disabled]) { background: var(--surface-3); }
 .menu-item[disabled] { color: var(--ink-4); cursor: not-allowed; }

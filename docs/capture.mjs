@@ -1,7 +1,7 @@
 /* Takes the screenshots for the rationale page and records where each annotation goes.
  *
- *   1. Serve the prototype:  python3 -m http.server 5173 --bind 127.0.0.1 --directory site
- *   2. Run:                  node docs/rationale-web/capture.mjs
+ *   1. Serve the prototype:  python3 serve.py
+ *   2. Run:                  node docs/capture.mjs
  *
  * Needs Node 22 or later and a Chromium browser: Chrome, Brave or Edge in the usual Mac places,
  * or set CHROME to its path. It runs hidden, with a throwaway profile.
@@ -17,7 +17,7 @@ const CHROME = process.env.CHROME || ["Google Chrome", "Brave Browser", "Microso
   .map((n) => `/Applications/${n}.app/Contents/MacOS/${n}`)
   .find((path) => existsSync(path));
 if (!CHROME) throw new Error("No Chromium browser found; set CHROME to its path");
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "shots");
+const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "site", "bts", "shots");
 const PORT = 9347;
 const WIDTH = 1440;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
