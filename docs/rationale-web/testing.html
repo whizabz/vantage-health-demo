@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vantage Health redesign: testing approach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="topbar">
+      <p class="brand"><i aria-hidden="true"></i><b>Vantage Health</b><span>Readiness intelligence</span></p>
+      <nav class="tabs" aria-label="Pages">
+        <a href="index.html">Rationale</a>
+        <a href="testing.html" aria-current="page">Testing approach</a>
+        <a href="history.html">How it was built</a>
+      </nav>
+    </div>
+    <h1>Testing approach</h1>
+    <p class="lead">With two more weeks, I'd run <b>concept testing</b> and <b>usability testing</b> with agency leaders and unit commanders, starting with what would cost the most to get wrong. Each pass mark and fallback is set before the first session.</p>
+  </div>
+</header>
+
+<div class="wrap layout">
+
+<nav class="toc" aria-labelledby="toc-title">
+  <p id="toc-title">Contents</p>
+    <a href="#kinds">Two kinds</a>
+    <a href="#participants">Participants</a>
+    <a href="#timeline">Timeline</a>
+    <a href="#cue-cards">Cue cards</a>
+    <a href="#watching">Also watching</a>
+</nav>
+
+<main>
+
+  <!-- ---------- Two kinds of testing ---------- -->
+  <section class="block" id="kinds" aria-labelledby="kinds-title">
+    <h2 id="kinds-title">Two kinds of testing</h2>
+    <div class="kinds">
+      <div class="panel">
+        <i class="ph ph-lightbulb kind-icon" aria-hidden="true"></i>
+        <h3>Concept testing</h3>
+        <p>Does the idea make sense?</p>
+        <ul class="chips">
+          <li><i class="ph ph-briefcase" aria-hidden="true"></i>Jobs</li>
+          <li><i class="ph ph-timer" aria-hidden="true"></i>First look</li>
+          <li><i class="ph ph-chart-line" aria-hidden="true"></i>Scenarios</li>
+          <li><i class="ph ph-shapes" aria-hidden="true"></i>Status shapes</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <i class="ph ph-cursor-click kind-icon" aria-hidden="true"></i>
+        <h3>Usability testing</h3>
+        <p>Can they get the job done?</p>
+        <ul class="chips">
+          <li><i class="ph ph-check-square" aria-hidden="true"></i>Decisions</li>
+          <li><i class="ph ph-function" aria-hidden="true"></i>The math</li>
+          <li><i class="ph ph-path" aria-hidden="true"></i>Drill-down</li>
+          <li><i class="ph ph-chart-bar" aria-hidden="true"></i>Driver chart</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- Participants ---------- -->
+  <section class="block" id="participants" aria-labelledby="participants-title">
+    <h2 id="participants-title">Who takes part</h2>
+    <div class="people">
+      <p class="headcount"><b>10–12</b><span>people</span></p>
+      <div class="panel">
+        <p class="faces" aria-hidden="true"><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user is-extra"></i></p>
+        <h3>5–6 agency leaders</h3>
+        <p>or their deputies</p>
+      </div>
+      <div class="panel">
+        <p class="faces" aria-hidden="true"><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user"></i><i class="ph-fill ph-user is-extra"></i></p>
+        <h3>5–6 unit commanders</h3>
+        <p>or readiness NCOs</p>
+      </div>
+    </div>
+    <ul class="chips">
+      <li><i class="ph ph-eye" aria-hidden="true"></i>At least 1 with a color-vision deficiency</li>
+      <li><i class="ph ph-speaker-high" aria-hidden="true"></i>At least 1 who uses a screen reader</li>
+    </ul>
+
+    <h3 class="sub">One session each</h3>
+    <ul class="chips">
+      <li><i class="ph ph-clock" aria-hidden="true"></i>45 minutes</li>
+      <li><i class="ph ph-video-camera" aria-hidden="true"></i>Remote</li>
+      <li><i class="ph ph-chats" aria-hidden="true"></i>Moderated</li>
+    </ul>
+    <ol class="session">
+      <li style="flex-grow: 10"><b>10 min</b><span>Their jobs, before they see anything</span></li>
+      <li style="flex-grow: 35"><b>35 min</b><span>Concept tasks, then usability tasks</span></li>
+    </ol>
+  </section>
+
+  <!-- ---------- Timeline ---------- -->
+  <section class="block" id="timeline" aria-labelledby="timeline-title">
+    <h2 id="timeline-title">Two weeks</h2>
+    <div class="gantt">
+      <div class="weeks" aria-hidden="true"><span>Week 1</span><span>Week 2</span></div>
+      <ol class="days" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li><li>9</li><li>10</li></ol>
+      <ol class="phases">
+        <li style="--days: 1 / 4">
+          <div class="bar"><i class="ph ph-clipboard-text" aria-hidden="true"></i><b>Prepare</b><span>Days 1–3</span></div>
+          <ul>
+            <li>Recruit</li>
+            <li>Keyboard-only pass and automated accessibility check</li>
+            <li>Pilot the script once</li>
+          </ul>
+        </li>
+        <li style="--days: 4 / 9" class="is-main">
+          <div class="bar"><i class="ph ph-users-three" aria-hidden="true"></i><b>Sessions</b><span>Days 4–8</span></div>
+          <ul>
+            <li>Run the sessions</li>
+            <li>Debrief daily</li>
+            <li>Fix only what blocks the next one</li>
+          </ul>
+        </li>
+        <li style="--days: 9 / 11">
+          <div class="bar"><i class="ph ph-flag" aria-hidden="true"></i><b>Report</b><span>Days 9–10</span></div>
+          <ul>
+            <li>Rank findings by severity and frequency</li>
+            <li>Fix the top ones</li>
+            <li>Report what changed</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ---------- Cue cards ---------- -->
+  <section class="block" id="cue-cards" aria-labelledby="cards-title">
+    <div class="cards-head">
+      <div>
+        <h2 id="cards-title">Eight tasks, on cue cards</h2>
+        <p class="intro">Flip a card to see what passes and what changes if it fails.</p>
+      </div>
+      <button type="button" class="flip-all"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i><span>Flip all cards</span></button>
+    </div>
+    <p class="visually-hidden" aria-live="polite" id="card-status"></p>
+
+    <h3 class="sub">Concept testing</h3>
+    <ol class="cards">
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>1</b> Concept</span>
+              <i class="ph ph-briefcase cue-icon" aria-hidden="true"></i>
+              <span class="cue-q">Are the jobs right?</span>
+              <span class="cue-task">Before showing anything: "What did you last open a dashboard like this to decide or do?"</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>1</b> Are the jobs right?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>4 of 5 describe the job their screen is built around.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Rewrite the jobs, then revisit the first-look test and the screen order.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>2</b> Concept</span>
+              <i class="ph ph-timer cue-icon" aria-hidden="true"></i>
+              <span class="cue-q">Do people know where to look first?</span>
+              <span class="cue-task">Look at the landing page for 5 seconds. "Is your force or unit ready? What needs you first?"</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>2</b> Do people know where to look first?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>4 of 5 answer both. Commanders also mention the day-90 drop.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Lead the unit card with day 90.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>3</b> Concept</span>
+              <i class="ph ph-chart-line cue-icon" aria-hidden="true"></i>
+              <span class="cue-q">Are scenarios read as scenarios?</span>
+              <span class="cue-task">"What do you expect Projections and AI-guided action to do?" Switch each on. "What changed?"</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>3</b> Are scenarios read as scenarios?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>Nobody reads the dotted line or "20 of 24 ready" as measured today.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Rename the controls and label those figures as forecasts.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>4</b> Concept</span>
+              <span class="cue-shapes" role="img" aria-label="Three gray shapes"><i class="ph-fill ph-pentagon"></i><i class="ph-fill ph-triangle"></i><i class="ph-fill ph-square"></i></span>
+              <span class="cue-q">Do shapes and words carry status?</span>
+              <span class="cue-task">"Order these by severity," large, then at screen size. "What does At risk mean on a decision?"</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>4</b> Do shapes and words carry status?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>4 of 5 order them correctly and read "At risk" as a priority.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Return to familiar shapes and restore "High" for decisions.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+    </ol>
+
+    <h3 class="sub">Usability testing</h3>
+    <ol class="cards" start="5">
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>5</b> Usability</span>
+              <i class="ph ph-check-square cue-icon" aria-hidden="true"></i>
+              <span class="cue-q">Is there enough to approve or dismiss?</span>
+              <span class="cue-task">Think aloud through one AI-drafted decision. "What's missing?"</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>5</b> Is there enough to approve or dismiss?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>They can state the gain, the owner and what dismissing would cost.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Add what's missing, including the old "If ignored, by" information.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>6</b> Usability</span>
+              <i class="ph ph-function cue-icon" aria-hidden="true"></i>
+              <span class="cue-q">Can they find and trust the math?</span>
+              <span class="cue-task">"Find out how 82.3% is calculated." Try the new ƒ button and the old "i" icon.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>6</b> Can they find and trust the math?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>Found unaided within 30 seconds, and they can restate it.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Give the button a text label.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>7</b> Usability</span>
+              <i class="ph ph-path cue-icon" aria-hidden="true"></i>
+              <span class="cue-q">Can they move between levels without getting lost?</span>
+              <span class="cue-task">From the enterprise page, open SSG Ortiz's record, then return to where you started.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>7</b> Can they move between levels without getting lost?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>No dead ends, and they can say where they are at each step.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Name the kind of level in the line under the title.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="cue">
+          <span class="cue-inner">
+            <span class="cue-face cue-front">
+              <span class="cue-top"><b>8</b> Usability</span>
+              <i class="ph ph-chart-bar cue-icon" aria-hidden="true"></i>
+              <span class="cue-q">Do ranked bars beat the pie?</span>
+              <span class="cue-task">"Which group is largest, and how does it compare with the third?" Half see each chart first.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Flip card</span>
+            </span>
+            <span class="cue-face cue-back" aria-hidden="true">
+              <span class="cue-top"><b>8</b> Do ranked bars beat the pie?</span>
+              <span class="cue-label"><i class="ph ph-check-circle" aria-hidden="true"></i>Passes if</span>
+              <span>Faster and at least as accurate. With this few people it shows direction, not proof.</span>
+              <span class="cue-label is-fail"><i class="ph ph-x-circle" aria-hidden="true"></i>If it fails</span>
+              <span>Find which task the pie served and design for it.</span>
+              <span class="cue-hint"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Back to the task</span>
+            </span>
+          </span>
+        </button>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ---------- Also watching ---------- -->
+  <section class="block" id="watching" aria-labelledby="watching-title">
+    <h2 id="watching-title">Also watching for</h2>
+    <ul class="watching">
+      <li class="panel"><i class="ph ph-arrows-down-up kind-icon" aria-hidden="true"></i><h3>Scrolling lists</h3><p>Do people notice there's more below, now the lists have no edge shadow?</p></li>
+      <li class="panel"><i class="ph ph-lightbulb kind-icon" aria-hidden="true"></i><h3>Explain mode</h3><p>Is the label clear before they tick it?</p></li>
+      <li class="panel"><i class="ph ph-sparkle kind-icon" aria-hidden="true"></i><h3>Ask AI</h3><p>Is the sparkle understood on its own, when the same symbol marks AI-made content?</p></li>
+    </ul>
+  </section>
+
+</main>
+
+</div>
+
+<script src="page.js"></script>
+</body>
+</html>

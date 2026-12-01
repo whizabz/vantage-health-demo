@@ -1,6 +1,6 @@
 # Rationale notes (raw material)
 
-These are working notes behind the standalone rationale: **[rationale.html](rationale.html)** (one US Letter page) and **[rationale-web/index.html](rationale-web/index.html)** (the annotated web page). They are not the final text. The user writes the two-week test plan separately; the ideas in section 4 are raw material only. Add to them as each part is built. Every entry pairs **what changed** with **why**, tied back to the brief's evaluation criteria.
+These are working notes behind the standalone rationale: **[rationale.html](rationale.html)** (one US Letter page) and **[rationale-web/index.html](rationale-web/index.html)** (the annotated web page). They are not the final text. The two-week test plan is built as **[rationale-web/testing.html](rationale-web/testing.html)**; section 4 records what it rests on. Add to them as each part is built. Every entry pairs **what changed** with **why**, tied back to the brief's evaluation criteria.
 
 Evaluation criteria (PDF p.10):
 1. Clear hierarchy: does a first-time user know where to look first?
@@ -108,17 +108,16 @@ Evaluation criteria (PDF p.10):
 - Drill-down: on going to a lower level, focus moves to the page title; going up, to the row you came from. A member record takes focus on its close button and returns it to the control that opened it. The record is modal: the page behind is inert and does not scroll. With reduced motion it appears without sliding. Not yet checked with a screen reader.
 - Target: WCAG 2.1 AA / Section 508.
 
-## 4. Two-week test plan (ideas)
-1. **First-look test (5-second test) with agency leaders.** Show the landing page for 5 seconds and ask "Is the force ready? What needs your attention?" Success: they answer both correctly.
-2. **Projection comprehension.** Before switching on "Projections", what do users expect to appear? Afterwards, do they read the "If decisions approved" line as a scenario and not as actual data? Compare with the old "AI-guided action" wording.
-3. **Explain discoverability.** Task: "Find out how the 82.3% is calculated." Measure time to find it and whether they trust the answer. Old "i" icon vs the new ƒ button: do people recognize the symbol without a text label?
-4. **Drill-down wayfinding.** Starting at enterprise, find a specific battalion's top risk, then come back. Count wrong turns.
-5. **Driver chart vs pie (A/B).** "Which group drives the most non-readiness, and is it rising?" Compare accuracy and time.
-6. **Trust in AI recommendations (Unit commander).** Would they approve a decision based on what's shown? What evidence is missing?
+## 4. Two-week test plan
+Built Dec 1 as the **Testing approach** tab; the user approved the approach and asked for it to be visual.
 
-7. **Status shapes.** Show the three shapes in gray without labels and ask people to order them by severity; then repeat at screen size. Watch for the triangle read as a warning, and square and pentagon confused. Compare with square / triangle / circle.
-
-Participants: 5–6 per persona, remote and moderated. Include at least 1 participant with a color-vision deficiency and 1 screen-reader user.
+- **Two kinds, named:** concept testing ("Does the idea make sense?") and usability testing ("Can they get the job done?"). Criteria: practicality, quality of rationale.
+- **Order:** what would cost the most to get wrong comes first: the personas' jobs, the first look, scenarios, status shapes, then decisions, the math, drill-down and the driver chart.
+- **Cue cards:** the task on the front, the pass mark and the fallback on the back, both set before the first session, so a result can't be argued into a pass afterwards.
+- **People:** 10–12, 5–6 agency leaders or deputies and 5–6 unit commanders or readiness NCOs; at least 1 with a color-vision deficiency and 1 who uses a screen reader. 45 minutes, remote, moderated: 10 on their jobs before they see anything, 35 on tasks.
+- **Timeline:** days 1–3 prepare (recruit, keyboard-only pass, automated accessibility check, pilot), days 4–8 sessions with daily debriefs, days 9–10 rank, fix and report.
+- **Limits to say aloud:** "4 of 5" is a working mark, not statistics; the bars-vs-pie comparison shows direction only. Recruiting this audience in three days is optimistic.
+- **Also watching:** scrolling lists with no edge shadow, the Explain mode label, the Ask AI sparkle.
 
 ## 5. Open items to add as the build continues
 - **Highlight (user, Dec 1): "More sides, more attention."** The number of sides on a status shape says how much attention it needs (triangle 3, square 4, pentagon 5). It has its own section on the web page, right after First look, and bold words on the one-pager. Why: the order can be read by counting, without color (accessibility; one system across personas). Needs testing: a triangle often reads as a warning.

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vantage Health redesign: how it was built</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="topbar">
+      <p class="brand"><i aria-hidden="true"></i><b>Vantage Health</b><span>Readiness intelligence</span></p>
+      <nav class="tabs" aria-label="Pages">
+        <a href="index.html">Rationale</a>
+        <a href="testing.html">Testing approach</a>
+        <a href="history.html" aria-current="page">How it was built</a>
+      </nav>
+    </div>
+    <h1>How it was built</h1>
+    <p class="lead">I built this with <b>Claude Code</b> over three days: describing what I wanted, looking at the result and correcting it. These are the turning points, from the first prompt to this page.</p>
+    <dl class="stats">
+      <div><dt>Days</dt><dd>3</dd></div>
+      <div><dt>Prompts</dt><dd>116</dd></div>
+      <div><dt>Course corrections</dt><dd>53</dd></div>
+    </dl>
+  </div>
+</header>
+
+<div class="wrap layout">
+
+<nav class="toc" aria-labelledby="toc-title">
+  <p id="toc-title">Contents</p>
+    <a href="#approach">How I worked</a>
+    <a href="#setup">Setting up</a>
+    <a href="#takeover">Picking it up</a>
+    <a href="#agency">Agency leader</a>
+    <a href="#unit">Unit commander</a>
+    <a href="#drill">Drill-down</a>
+    <a href="#proof">Proof points</a>
+    <a href="#writeup">The write-up</a>
+</nav>
+
+<main>
+
+  <section class="block" id="approach" aria-labelledby="approach-title">
+    <p class="kicker">How I worked</p>
+    <h2 id="approach-title">Four habits</h2>
+    <div class="columns is-four">
+      <div><h3>Set the rules early</h3><p>Commit only when told, log every decision, sync before editing. <span>Prompts 3, 7 and 12</span></p></div>
+      <div><h3>Ask before changing</h3><p>When something behaved oddly, I asked for an explanation first. <span>Prompt 44</span></p></div>
+      <div><h3>Try, then keep or revert</h3><p>Uncertain ideas went in as trials, and several came back out. <span>Prompts 48 and 73</span></p></div>
+      <div><h3>Keep the final say</h3><p>I took the recommendations that held up and overruled the others. <span>Prompts 3 and 65</span></p></div>
+    </div>
+    <p class="note">A <b>course correction</b> is where I overrode Claude's recommendation or changed what it had built. Quoted prompts are my words, shortened, with filler and typos tidied. The first day ran on another computer, so those entries are summaries.</p>
+  </section>
+
+  <section class="block" id="setup" aria-labelledby="setup-title">
+    <p class="kicker">Setting up · Sunday, Nov 29</p>
+    <h2 id="setup-title">Understand before building</h2>
+    <ol class="timeline">
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 1</span></p>
+        <p class="summary">Shared the assignment and asked Claude to explain the domain, review the screenshots, recommend a second persona, flag anything I'd missed and prepare questions before building.</p>
+        <p class="reply"><b>Claude:</b> Explained medical readiness in plain words, pointed out problems such as a nine-slice pie that repeats colors, and asked eight questions before writing any code.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompt 3</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <p class="summary">Answered the questions and made the calls.</p>
+        <p class="reply"><b>Changed:</b> Claude recommended the Service member as the second persona, the tile row as the first proof point and a close recreation. I chose the Unit commander, the pie chart and a redesign only inspired by the original.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompt 5</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <p class="summary">Asked where the written pieces should live.</p>
+        <p class="reply"><b>Changed:</b> Claude recommended a Rationale page inside the prototype. I kept it separate.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 7</span><span class="tag">Ground rule</span></p>
+        <p class="summary">Asked for the project to carry everything another computer would need, and to sync before any change.</p>
+        <p class="reply"><b>Claude:</b> Added a project instructions file and a start-of-session sync, with the brief, build log and notes stored alongside the code.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" id="takeover" aria-labelledby="takeover-title">
+    <p class="kicker">Picking it up · Monday, Nov 30</p>
+    <h2 id="takeover-title">A second computer, a fresh review</h2>
+    <ol class="timeline">
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 8</span></p>
+        <blockquote><p>“Clone this git, and understand what we are doing.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Read the documents and code, then flagged six problems an interviewer could catch, including decisions ranked against their own rule and dismissals that didn't change the forecast.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 9</span></p>
+        <blockquote><p>“Yeah, let's fix the issues that you've called out. And I'd like to see the preview once you're done doing that.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Reordered decisions by readiness gained per dollar, made the totals add up, made dismissals change the forecast and kept keyboard focus in place.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 12</span><span class="tag">Ground rule</span></p>
+        <blockquote><p>“Commit changes only once I tell you.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Wrote it into the project instructions.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" id="agency" aria-labelledby="agency-title">
+    <p class="kicker">Agency leader · Monday, Nov 30</p>
+    <h2 id="agency-title">Look at the screen, say what's off</h2>
+    <ol class="timeline">
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompt 16</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“The first card is the only one with a red line on top, and it is weirdly standing out from the rest. Is there a reason why you've taken that decision?”</p></blockquote>
+        <p class="reply"><b>Claude:</b> It was meant to flag the answer card, but it repeated the status already shown there.</p>
+        <p class="reply"><b>Changed:</b> The red line was removed.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 29</span></p>
+        <blockquote><p>“It just blends into the rest of the pieces, which are more information like things. Can I separate the information from the place where I have to take action?”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Moved decisions into their own column, as a numbered checklist that leads with the action itself.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompt 33</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“I never want an Ask AI thing to be a floating thing. It should be like a panel that opens up on the right and pushes the rest of the content to the left.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> The floating button went. An icon took its place in the top bar.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 34–37</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“On second thought, the purple might be a lot for those explainer cards.”</p></blockquote>
+        <blockquote><p>“We don't even need the purple sparkle. It can just be the same neutral color.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> Three rounds took the explanations from purple to neutral. Purple stayed only on the AI badges.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 44–45</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span><span class="tag">Question first</span></p>
+        <blockquote><p>“Now without making any changes, just explain to me what's happening here. The moment I enable projections, it changes to a day 90 type thing.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Explained that its design let one switch silently move a second control, and recommended removing that.</p>
+        <p class="reply"><b>Changed:</b> Projections no longer changes the horizon.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 48–50</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span><span class="tag">Trial</span></p>
+        <blockquote><p>“Can we make the horizon a slider? Can we just try this out? I might ask you to revert it.”</p></blockquote>
+        <blockquote><p>“Okay, I don't think this slider is making sense. Let's make it a drop-down, but keep the position the same.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> The slider was tried and replaced. The new position stayed.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" id="unit" aria-labelledby="unit-title">
+    <p class="kicker">Unit commander · Monday, Nov 30</p>
+    <h2 id="unit-title">One status language</h2>
+    <ol class="timeline">
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 59</span></p>
+        <blockquote><p>“Can you just make up that member list based on your best understanding?”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Added 24 sample members that agree with the screen's totals, and recorded that only SSG Ortiz's record comes from the assignment.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 63–65</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“On the same page, you got the green circle, the yellow rectangle, and the red square showing two different things.”</p></blockquote>
+        <blockquote><p>“Should we then do it by the number of sides?”</p></blockquote>
+        <blockquote><p>“I want to keep my idea with the color. I like your recommendation to keep the text, but just have the number of sides show the severity.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Recommended one scale everywhere, and advised against shapes ordered by sides: hard to tell apart when small, and a triangle usually reads as a warning.</p>
+        <p class="reply"><b>Changed:</b> I kept my idea, with color and text beside each shape. It's now highlighted in the rationale.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 70–72</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“Let's remove the tint, adding too much noise.”</p></blockquote>
+        <blockquote><p>“When I said remove the tint, I also meant remove the outline.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> Claude had removed only the fill. The outline went too.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 73–75</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span><span class="tag">Trial</span></p>
+        <blockquote><p>“Can What to watch end with the last card on the left column and have an internal scroll?”</p></blockquote>
+        <blockquote><p>“Nah, revert to how it was before.”</p></blockquote>
+        <blockquote><p>“If the list is too long, then it should end where the last card on the left column ends. Otherwise, it can just remain the size that's needed.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> The inner scroll was built, removed, then rebuilt to the refined rule.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" id="drill" aria-labelledby="drill-title">
+    <p class="kicker">Drill-down · Monday, Nov 30</p>
+    <h2 id="drill-title">Not losing your place</h2>
+    <ol class="timeline">
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 78–80</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“You can commit the draft, but I think the test strategy should come from me separately.”</p></blockquote>
+        <blockquote><p>“I think we can focus on the drill down now.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> Claude's draft test plan was removed from the rationale.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 83–84</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“It says enterprise at the top, and then it says all components. Should we have it as all components, which is a drop down?”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Agreed, mocked it up and named the costs before building.</p>
+        <p class="reply"><b>Changed:</b> One labelled dropdown per level replaced Claude's breadcrumb.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompt 87</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“When you had things like breadcrumbs before, it was showing that the thing ahead is part of the previous thing. Should we just bring those chevrons back?”</p></blockquote>
+        <p class="reply"><b>Changed:</b> Chevrons returned between the dropdowns.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompt 91</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“The entire member row should highlight on hover and should be clickable to open the details. Let the details show in a slide-over drawer with an overlay behind it.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> A drawer replaced Claude's record panel beside the list.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 95</span></p>
+        <blockquote><p>“Keep these handy for tomorrow. We will not do them right now.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Saved the list and built nothing.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" id="proof" aria-labelledby="proof-title">
+    <p class="kicker">Proof points · Tuesday, Dec 1</p>
+    <h2 id="proof-title">Tiles, roster, drivers and preferences</h2>
+    <ol class="timeline">
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompt 96</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <p class="summary">Asked for last night's list: the tile row, the roster table and the rest.</p>
+        <p class="reply"><b>Claude:</b> Asked its questions before building.</p>
+        <p class="reply"><b>Changed:</b> The tiles keep a fixed order instead of worst first, and the roster is both grouped and sortable.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 101–103</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span><span class="tag">Ground rule</span></p>
+        <blockquote><p>“My preference always is to not call out accessibility preferences separately. For me, accessibility is just a preference like any other preference that's there. You can remember that for future things as well.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Saved it as a lasting rule, suggested a set of preferences and built them after my go-ahead.</p>
+        <p class="reply"><b>Changed:</b> Text size was left out, since the browser handles it.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompts 104–105</span></p>
+        <blockquote><p>“Why is only one of those things a darker color compared to the others? Should we have a threshold above which anything that's there should be dark?”</p></blockquote>
+        <blockquote><p>“Keep that rule.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Proposed that darker means the largest groups that together make up at least half, in both the chart and the table.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" id="writeup" aria-labelledby="writeup-title">
+    <p class="kicker">The write-up · Tuesday, Dec 1</p>
+    <h2 id="writeup-title">Saying why</h2>
+    <ol class="timeline">
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 98–100</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“Can you just show me what it looks like with one or two screenshots so I can tell you if it looks like it's moving in the right direction?”</p></blockquote>
+        <blockquote><p>“Instead of building it with every change that I give you, can we just do it at the end?”</p></blockquote>
+        <p class="reply"><b>Changed:</b> Claude stopped the full build, mocked up two sections and waited until the design had settled.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 112</span></p>
+        <blockquote><p>“Is that a right assumption? If that is, then let's include that as the title for the rationale.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Said the jobs-to-be-done reading was mostly right, with two limits: the jobs aren't researched, and shared parts serve every persona.</p>
+      </li>
+      <li class="turn is-fix">
+        <p class="turn-meta"><span>Prompts 113–114</span><span class="tag is-fix"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Course correction</span></p>
+        <blockquote><p>“Why don't we say everything is competing for attention?”</p></blockquote>
+        <blockquote><p>“Drop this: which I read from the question the brief gives them.”</p></blockquote>
+        <p class="reply"><b>Changed:</b> The opening lines became mine.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 115</span></p>
+        <blockquote><p>“I'd also like to highlight the little nuance that we've picked out, which is the number of sides the shape has is the amount you need to pay attention to.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Gave it its own section: More sides, more attention.</p>
+      </li>
+      <li class="turn">
+        <p class="turn-meta"><span>Prompt 116</span></p>
+        <blockquote><p>“I want to include one thing that shows sort of a timeline of how we worked on this together.”</p></blockquote>
+        <p class="reply"><b>Claude:</b> Built this page from the build log and the saved sessions.</p>
+      </li>
+    </ol>
+  </section>
+
+</main>
+
+</div>
+
+<script src="page.js"></script>
+</body>
+</html>

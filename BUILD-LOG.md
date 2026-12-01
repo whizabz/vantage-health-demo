@@ -778,3 +778,34 @@ A running history of how this case study was built with Claude: the prompts used
 - Web page: a new **Status shapes** section, "More sides, more attention", right after First look, with the three shapes large, their side counts and an attention arrow, plus the old shapes as "Before" and the testing caveat. It's in the contents list.
 - **Claude's call to confirm:** moved up from the One system section (now just the two-persona table and notes) so it isn't buried.
 - One-pager: "More sides, more attention" in bold in the Accessibility row.
+
+### Prompt 116: Push, then show how we worked, in three tabs
+**What I asked:** Push what we have. Then, apart from the rationale, show a timeline of how we worked together: the first prompt, responses, course corrections and later prompts. Make the page three tabs: the rationale, the prompt history (with a better name) and the testing approach, to be discussed next.
+- Pushed three commits to `main` (prototype, web rationale, docs).
+- Three tabs: **Rationale**, **How it was built** and **Testing approach**.
+- How it was built: counts, four habits, then turning points grouped by phase, with quoted prompts, what Claude did and what changed.
+- **Claude's calls to confirm:** the name; separate pages rather than one; which prompts to include (30 entries covering 51 of the 116); quotes shortened and tidied, first-day entries summarized; nothing about commit email or interview timing.
+- Testing approach is empty ("Not written yet"), waiting for the discussion.
+- Not committed.
+
+### Prompt 117: Preview the page in the app
+**What I asked:** Show a preview of this page here.
+- Added a `docs-mac` preview (port 5174) to `.claude/launch.json` and opened the history tab in the app's browser pane, with no console errors.
+
+### Prompt 118: Revisit the testing recommendations
+**What I asked:** I like this. Give me the testing recommendations again so I can think them through.
+- Claude restated its earlier seven tests (from the draft removed at Prompt 80), updated the drill-down row to the built path, and suggested adding a check of the personas' jobs. Nothing was added to the Testing approach tab.
+
+### Prompt 119: Build the testing approach as a visual page
+**What I asked:** The approach makes sense. Call it concept testing and usability testing. Make it very visual: who we bring in, how many, and the timeline. Show the tasks as cue cards that flip to the pass mark and what happens on a fail. Order the tabs Rationale, Testing approach, How it was built.
+- **⚠ Course correction:** the text-heavy recommendations became a visual page, and the testing tab moved ahead of How it was built (Claude had placed it last).
+- `testing.html`: two large boxes (concept testing, usability testing); 10–12 people drawn as two groups; session format with a 10 and 35 minute bar; a ten-day timeline (Prepare, Sessions, Report); eight flip cue cards with a "Flip all cards" button; three "Also watching for" boxes.
+- Cards flip by click, Enter or Space; the side facing up is the one read out; no animation when reduced motion is on.
+- **Claude's calls to confirm:** the pass mark for the new "Are the jobs right?" card (4 of 5); the 10 and 35 minute split; which tasks count as concept and which as usability; the card wording.
+- Contents list fix (all tabs): near the end of a page, the section you pick stays marked.
+- Checked in headless Brave at 1440, 1280, 1100, 900, 390 and 320 wide: no overflow or errors. Not checked in Safari or with a screen reader.
+- Not committed.
+
+### Prompt 120: Commit the changes
+**What I asked:** Commit the working tree changes with a sensible message.
+- Committed the testing tab, the How it was built tab, the new tab order, the docs preview config and the notes. Not pushed.

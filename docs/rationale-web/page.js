@@ -14,13 +14,44 @@
   const markSection = () => {
     const line = innerHeight * 0.3;
     let current = sections.reduce((found, s, i) => (s.getBoundingClientRect().top <= line ? i : found), 0);
-    // The last section is too short to reach that line, so the end of the page selects it.
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = sections.length - 1;
+    // The last sections can be too short to reach that line, so at the end of the page the one
+    // asked for stays marked if it's in view, and otherwise the last.
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+      const asked = links.findIndex((a) => a.getAttribute("href") === location.hash);
+      current = asked >= 0 && sections[asked].getBoundingClientRect().top >= 0 ? asked : sections.length - 1;
+    }
     links.forEach((a, i) => (i === current ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")));
   };
   addEventListener("scroll", markSection, { passive: true });
   addEventListener("resize", markSection);
   addEventListener("load", markSection);
+  addEventListener("hashchange", markSection);
+
+  // Cue cards turn over to show the pass mark and the fallback. Only the side facing up is read out.
+  const cards = [...document.querySelectorAll(".cue")];
+  const flipAll = document.querySelector(".flip-all");
+  const status = document.getElementById("card-status");
+  const turn = (card, flipped) => {
+    card.classList.toggle("is-flipped", flipped);
+    card.querySelector(".cue-front").setAttribute("aria-hidden", String(flipped));
+    card.querySelector(".cue-back").setAttribute("aria-hidden", String(!flipped));
+  };
+  const nameFlipAll = () => {
+    flipAll.querySelector("span").textContent = cards.every((c) => c.classList.contains("is-flipped")) ? "Show all tasks" : "Flip all cards";
+  };
+  cards.forEach((card) => card.addEventListener("click", () => {
+    const flipped = !card.classList.contains("is-flipped");
+    turn(card, flipped);
+    nameFlipAll();
+    const face = card.querySelector(flipped ? ".cue-back" : ".cue-front");
+    status.textContent = [...face.children].filter((el) => !el.matches(".cue-hint, i")).map((el) => el.textContent.trim()).join(" ");
+  }));
+  flipAll?.addEventListener("click", () => {
+    const flipped = !cards.every((c) => c.classList.contains("is-flipped"));
+    cards.forEach((card) => turn(card, flipped));
+    nameFlipAll();
+    status.textContent = flipped ? "All cards show pass marks and fallbacks." : "All cards show their tasks.";
+  });
 
   // Screenshots enlarge over the page, so closing one leaves the reader where they were.
   const box = make("dialog", "lightbox", document.body);
