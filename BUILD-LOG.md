@@ -809,3 +809,53 @@ A running history of how this case study was built with Claude: the prompts used
 ### Prompt 120: Commit the changes
 **What I asked:** Commit the working tree changes with a sensible message.
 - Committed the testing tab, the How it was built tab, the new tab order, the docs preview config and the notes. Not pushed.
+
+### Prompt 121: Push
+**What I asked:** Yes, push.
+- Pushed `f642bf8` to `main`. This entry was added afterwards and goes with the next commit.
+
+### Prompts 122–124: Links, and naming a menu link to the rationale site
+**What I asked:** Link both HTML pages. Add a link to the rationale site in the avatar menu: what should it be called? Give more options; I like "About".
+- Gave local links (no GitHub Pages site exists). Claude recommended "About this redesign", then listed options.
+
+### Prompt 125: Call it BTS
+**What I asked:** Let's call it BTS. That stands for "behind the scenes", right?
+- **⚠ Course correction:** the label is **BTS**, over Claude's "About this redesign". Its accessible name spells it out.
+- Added below a divider in the avatar menu, with a film-slate icon. The rationale pages moved from `docs/rationale-web/` to `site/bts/` so one server and one deploy hold both; `capture.mjs` moved to `docs/`; the second preview server was removed.
+- **Claude's calls to confirm:** the divider, the icon and the move.
+
+### Prompts 126–127: Open-in-new-tab icon, and a link back (sent while 125 was in progress)
+**What I asked:** The menu item should have the open-in-new-tab icon. The rationale pages should link to the original site, with the same icon.
+- BTS carries the icon. All three pages have **View prototype** with the same icon, opening in a new tab. Claude read "original site" as the prototype.
+- Checked in headless Brave at 1440 and 390: both links by mouse, BTS also by Enter and Space; no errors, no broken images.
+
+### Prompt 128: The shading in the first screenshot (sent while 125 was in progress)
+**What I asked:** Why is there an inner shadow in the first screenshot? The capture, or added on purpose?
+- Neither: a prototype bug. The closed Explain drawer sits just off the right edge and its shadow falls onto the page. Confirmed by hiding the drawer, which removes it. Not fixed yet.
+- Not committed.
+
+### Prompt 129: Auto-refresh the local preview (sent while 125 was in progress)
+**What I asked:** Have the local preview update automatically as changes are made.
+- New `serve.py` (Python standard library only) replaces the plain Python server in `site-mac`. It adds a small script to pages as it serves them, so the site files are unchanged and nothing extra gets published.
+- Style changes swap in without a reload; other changes reload the page at the same scroll position. The prototype and the BTS pages watch only their own files, so retaking screenshots doesn't reload the prototype mid-capture.
+- Windows (`serve.ps1`) has no auto-refresh.
+- Tested in headless Brave by touching files.
+- Not committed.
+
+### Prompt 130: Sample figures for Texas
+**What I asked:** Texas says there's no readiness figure. Can we make up something that makes sense for the demo?
+- **⚠ Course correction:** Texas now shows invented figures, relaxing the earlier "don't invent figures" rule: 6,240 members, 83.6% ready. It sits above the Army National Guard (81.1%) and below the battalion (91.7%); the battalion page now compares itself with Texas.
+- Marked as sample data in the region explain panel, the web rationale and the one-pager (still one page).
+- **Claude's calls to confirm:** both numbers; Texas reads as Critical because it is under 85%. California and Florida stay "Not built".
+
+### Prompt 131: Fix the shadow and retake screenshots (sent while 130 was in progress)
+**What I asked:** Fix the bug, then retake the screenshots wherever needed.
+- The Explain drawer now casts its shadow only while open. The right edge measures flat.
+- Retook all screenshots, which also picks up Texas's figures. Moved one circle number on the drill-down shot off the member count.
+- Not committed.
+
+### Prompt 132: README with preview instructions, then push
+**What I asked:** Add instructions for running the local preview to the README on GitHub, and push whatever needs pushing.
+- New `README.md`: clone, start the preview on Mac/Linux or Windows, the two addresses, common problems, and what's where. The Windows command wasn't run (no Windows machine here).
+- Opening `site/index.html` as a file did show the app in a Mac browser, unlike the note in `CLAUDE.md`; the README just says to use the preview.
+- Committed in three pieces and pushed. A command mistake first gave two commits the wrong messages; Claude rewrote them before anything was pushed.
