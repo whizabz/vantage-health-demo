@@ -57,3 +57,7 @@ Press `Ctrl+C` in the terminal to stop the preview.
 | `docs/` | The one-page rationale, working notes, and `capture.mjs`, which retakes the rationale screenshots |
 | `BRIEF.md` | Scope and design rules |
 | `BUILD-LOG.md` | History and decisions |
+
+## License
+
+Copyright © 2026 Abhimanyu Sirothia. All rights reserved. This is not open source: see [LICENSE](LICENSE).

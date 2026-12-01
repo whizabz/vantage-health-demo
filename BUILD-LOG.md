@@ -878,3 +878,8 @@ A running history of how this case study was built with Claude: the prompts used
 **What I asked:** Push any changes. Can the GitHub repository be public but unlisted, so only people with the link can find and view it?
 - Committed and pushed Prompts 133–135.
 - GitHub has no unlisted setting: a repository is public or private. Visibility not changed.
+
+### Prompt 137: Public for a while, and a license
+**What I asked:** Can the repository be made public and later private again? Can we include a license saying no one can copy, recreate or do anything with it?
+- Visibility can be switched both ways, but copies and forks made while it is public stay. Not changed.
+- Added an all-rights-reserved `LICENSE` and a short README section. It can't remove GitHub users' right to view and fork a public repository, and it doesn't claim the case study material.
