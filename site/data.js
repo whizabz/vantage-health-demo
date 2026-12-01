@@ -89,6 +89,7 @@ window.VH = {
       status: "good",
       statusLabel: "On pace",
       note: "74% of period elapsed",
+      meter: { value: 70.9, min: 0, max: 100, mark: 74 },
     },
     {
       id: "prs",
@@ -99,6 +100,7 @@ window.VH = {
       status: "good",
       statusLabel: "Above target",
       note: "+0.4 pts vs last month",
+      meter: { value: 96.2, min: 90, max: 100, mark: 95 },
     },
     {
       id: "alerts",
@@ -109,6 +111,7 @@ window.VH = {
       status: "critical",
       statusLabel: "Needs review",
       note: "Oldest opened 6 h ago",
+      parts: [["Safety", 1], ["System downtime", 1]],
     },
   ],
 
@@ -168,7 +171,6 @@ window.VH = {
       { reason: "Item due soon", short: "due soon", color: "Amber", status: "warning", count: 10, means: "an item falls due soon" },
       { reason: "Nothing due", short: "none due", color: "Green", status: "good", count: 11, means: "nothing is due" },
     ],
-    guidedNote: "Flagged members get bundled service requests and referral follow-up.",
     /* SAMPLE DATA, invented for this prototype. The case-study screen has no member rows; only
        SSG Ortiz's name, ID, unit, MRC, risk and due items come from it. The set is built to agree
        with the screen: 3 Red, 10 Amber, 11 Green; 22 of 24 ready today; 4 more not ready by day 90
@@ -289,9 +291,9 @@ window.VH = {
     },
     record: {
       title: "Member record",
-      summary: "One member's readiness today, the forecast at day 90, each medical readiness indicator, and the fields behind them.",
+      summary: "One member's readiness today, the forecast at day 90, each medical readiness indicator, the fields behind them, and the battalion's watch items.",
       formula: "risk = forecast chance of MRC 3 or 4\n       within 90 days\n\nready = MRC 1 or 2",
-      ai: "Today's MRC, indicators and fields are measured. Day-90 MRC and risk are forecast for this member. The figures with AI-guided action on are sample data.",
+      ai: "Today's MRC, indicators and fields are measured. Day-90 MRC and risk are forecast for this member. AI-guided action means bundled service requests and referral follow-up for flagged members; those figures are sample data. Watch items come from the forecast, due-date bundling and dental progression models.",
       aiTag: "Forecast model v3.2 · individual forecast",
       sources: [["Individual readiness extract", "Nightly · 06:00"], ["Dental classification records", "Nightly"]],
     },
@@ -306,7 +308,7 @@ window.VH = {
     unitForecast: {
       title: "Impact by day 90",
       summary: "Readiness today and at day 90: with no decisions approved, with your approvals, and with the rest approved too, after expected no-shows.",
-      formula: "day 90, none approved = 75.0%\nday 90, fully approved = 83.3%\n\nwith some approved = 75.0% + expected gain of those\n                     decisions, up to 83.3%\n\nA dismissed decision is left out.",
+      formula: "today = measured\nday 90, none approved = 75.0% (current path)\nday 90, fully approved = 83.3%\n\nyour approvals (as the queue stands)\n  = 75.0% + expected gain of those\n    decisions, up to 83.3%\n\nGains are after expected no-shows.\nA dismissed decision is left out.",
       ai: "Each event's expected gain is reduced by its forecast no-show rate. Combined gains never exceed the fully approved forecast.",
       aiTag: "Forecast model v3.2 · scenario simulation",
       sources: [["Individual readiness extract", "Nightly · 06:00"], ["Historical no-show rates", "Weekly"]],
@@ -329,9 +331,9 @@ window.VH = {
     },
     unitMembers: {
       title: "My service members",
-      summary: "Members in the roster sample: indicator status and MRC today, with the day-90 forecast. Member rows are sample data.",
-      formula: "Critical (red): a required item is overdue or missing\nAt risk (amber): an item falls due soon\nOn track (green): nothing is due\n\n3 + 10 + 11 = 24 members\n\nday 90 ready = members forecast at MRC 1 or 2 ÷ 24\ncurrent path    18 ÷ 24 = 75.0%\nAI-guided       20 ÷ 24 = 83.3%",
-      ai: "Today's status and MRC are measured. Day-90 MRC and risk are forecast for each member.",
+      summary: "Members in the roster sample, grouped by what happens to ready status by day 90, with indicator status today and the forecast. Member rows are sample data.",
+      formula: "Critical (red): a required item is overdue or missing\nAt risk (amber): an item falls due soon\nOn track (green): nothing is due\n\n3 + 10 + 11 = 24 members\n\nday 90 ready =\n  members forecast at MRC 1 or 2 ÷ 24\ncurrent path    18 ÷ 24 = 75.0%\nAI-guided       20 ÷ 24 = 83.3%\n\nready = MRC 1 or 2\n\ngroups\nwill lose ready status:\n  ready today, not at day 90\nnot ready today:\n  MRC 3 or 4 today\nstaying ready:\n  ready today and at day 90",
+      ai: "Today's status and MRC are measured. Day-90 MRC and risk are forecast for each member. AI-guided action gives flagged members bundled service requests and referral follow-up. Flagged means forecast to lose ready status (assumed for this prototype). Its figures are sample data.",
       aiTag: "Forecast model v3.2 · individual forecast",
       sources: [["Individual readiness extract", "Nightly · 06:00"], ["Contract scheduling system", "Hourly"]],
     },
@@ -361,7 +363,7 @@ window.VH = {
     },
     drivers: {
       title: "What's driving non-readiness",
-      summary: "Each non-ready member is split evenly across the indicators that make them non-ready. The splits are summed per data group, so the shares add up to 100%.",
+      summary: "Each non-ready member is split evenly across the indicators that make them non-ready. The splits are summed per data group, so the shares add up to 100%. The darker groups are the largest ones that together make up at least half; groups tied at the cut-off are all included.",
       formula: "share(group) = Σ members (lapsed indicators in group\n                         ÷ member's lapsed indicators)\n              ÷ non-ready members\n\nDental 19% ≈ 1,622 of 8,538 members",
       ai: "At future horizons, lapsed indicators come from the forecast rather than today's record, so the ranking can change. Rising groups are the ones to act on now.",
       aiTag: "Forecast model v3.2 · attribution is rules-based",

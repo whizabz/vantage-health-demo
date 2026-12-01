@@ -15,16 +15,62 @@
     guided: false, // Unit commander: AI-guided action on the member list
     memberSearch: "",
     memberColor: "all", // "all" | "critical" | "warning" | "good"
-    menu: null, // "avatar" | "level-1" to "level-4" | "horizon" | "bundle"
+    sort: { key: "risk", dir: "desc" }, // the member list, within each group
+    menu: null, // "avatar" | "level-1" to "level-3" | "horizon" | "bundle"
+    submenu: false, // the avatar menu's "Demo view" list
     sheet: null, // explain key
-    modal: false, // expanded view of the selected data group
+    modal: false, // the open dialog: "driver" (the selected data group, expanded) or "preferences"
     openDecision: null, // expanded checklist step: an id, null for the top pending one, "none" for all closed
     focus: null, // explain key of the lifted card
     scope: ["enterprise"], // where you are: enterprise, component, region, unit, member
     cameFrom: null, // after going up, the row you came from is marked
     recordOpen: false, // the extract fields on a member record
+    watchOpen: false, // the unit's watch items on a member record
     recordEntering: false, // set only on the redraw that opens the drawer, so it slides in once
   };
+
+  /* ---------------- preferences ---------------- */
+  /* One list, applied as soon as it's chosen and saved in this browser. A preference nobody has
+     chosen takes its default, which follows the device where the device has a setting. */
+  const PREFS = [
+    { key: "motion", label: "Motion", help: "Chart drawing, sliding panels and highlights.",
+      options: [["device", "Follow device"], ["reduced", "Reduced"]] },
+    { key: "contrast", label: "Contrast", help: "Darker secondary text, borders and chart lines.",
+      options: [["standard", "Standard"], ["increased", "Increased"]],
+      fallback: () => (device.contrast.matches ? "increased" : "standard") },
+    { key: "notes", label: "Chart notes", help: "The note for each bar in a unit's Impact by day 90.",
+      options: [["hover", "On hover"], ["always", "Always shown"]] },
+    { key: "density", label: "Table density", help: "Row height in the member list and data tables.",
+      options: [["comfortable", "Comfortable"], ["compact", "Compact"]] },
+    { key: "messages", label: "Confirmation messages", help: "Pop-ups such as \u201cExplain mode on\u201d.",
+      options: [["auto", "Close automatically"], ["stay", "Stay until closed"]] },
+  ];
+  const PREF_STORE = "vh-preferences";
+  const device = {
+    motion: window.matchMedia("(prefers-reduced-motion: reduce)"),
+    contrast: window.matchMedia("(prefers-contrast: more)"),
+  };
+  const chosen = (() => {
+    try { return JSON.parse(localStorage.getItem(PREF_STORE)) || {}; } catch { return {}; }
+  })();
+  const pref = (key) => {
+    const { options, fallback } = PREFS.find((p) => p.key === key);
+    if (options.some(([value]) => value === chosen[key])) return chosen[key];
+    return fallback ? fallback() : options[0][0];
+  };
+  const reducedMotion = () => pref("motion") === "reduced" || device.motion.matches;
+  const smooth = () => (reducedMotion() ? "instant" : "smooth");
+  /* The styles read these from the root element. */
+  function applyPrefs() {
+    const { dataset } = document.documentElement;
+    dataset.motion = reducedMotion() ? "reduced" : "full";
+    ["contrast", "density", "messages"].forEach((key) => { dataset[key] = pref(key); });
+  }
+  function setPref(key, value) {
+    chosen[key] = value;
+    try { localStorage.setItem(PREF_STORE, JSON.stringify(chosen)); } catch { /* kept for this visit only */ }
+    applyPrefs();
+  }
 
   /* ---------------- helpers ---------------- */
   const fmt = (n) => n.toLocaleString("en-US");
@@ -159,37 +205,48 @@
     </header>`;
   }
 
+  /* Two entries: "Demo view", which opens the personas to the side, and Preferences. */
   function avatarMenu() {
     return `
-    <div class="menu" role="menu" aria-label="View as persona (demo)" style="right:0; top:42px">
-      ${D.personas
-        .map(
-          (p) => `<button class="menu-item" role="menuitemradio" aria-checked="${p.id === state.persona}" data-action="persona" data-persona="${p.id}" ${p.built ? "" : "disabled"}>
-            <span class="avatar" style="width:28px;height:28px;font-size:10px;${p.built ? "" : "background:var(--ink-4)"}" aria-hidden="true">${p.initials}</span>
-            <span>${p.person}<small>${p.name}</small></span>
-            ${p.id === state.persona ? '<i class="ph-bold ph-check check" aria-hidden="true"></i>' : ""}
-            ${p.built ? "" : '<span class="menu-note">Not built</span>'}
-          </button>`
-        )
-        .join("")}
-      <div class="menu-footer">For demo purposes only</div>
+    <div class="menu account-menu" role="menu" aria-label="Account menu" style="right:0; top:42px">
+      <div class="menu-sub">
+        <button class="menu-item" role="menuitem" data-action="demo-view" aria-haspopup="menu" aria-expanded="${state.submenu}">
+          <span class="menu-icon" aria-hidden="true"><i class="ph ph-users"></i></span>Demo view<i class="ph ph-caret-right menu-caret" aria-hidden="true"></i>
+        </button>
+        <div class="menu submenu" role="menu" aria-label="Demo view: persona" ${state.submenu ? "" : "hidden"}>
+          ${D.personas
+            .map(
+              (p) => `<button class="menu-item" role="menuitemradio" aria-checked="${p.id === state.persona}" data-action="persona" data-persona="${p.id}" ${p.built ? "" : "disabled"}>
+                <span class="avatar" style="width:28px;height:28px;font-size:10px;${p.built ? "" : "background:var(--ink-4)"}" aria-hidden="true">${p.initials}</span>
+                <span>${p.person}<small>${p.name}</small></span>
+                ${p.id === state.persona ? '<i class="ph-bold ph-check check" aria-hidden="true"></i>' : ""}
+                ${p.built ? "" : '<span class="menu-note">Not built</span>'}
+              </button>`
+            )
+            .join("")}
+        </div>
+      </div>
+      <button class="menu-item" role="menuitem" data-action="preferences">
+        <span class="menu-icon" aria-hidden="true"><i class="ph ph-sliders-horizontal"></i></span>Preferences
+      </button>
     </div>`;
   }
 
   /* A view option in the context bar: checkbox on the left, label on the right. */
   // `key` tells apart two checkboxes with the same action, so focus returns to the right one.
+  const GUIDED_TITLE = "Show day 90 with AI-guided action";
   const checkOption = (action, checked, label, title, key = "") =>
     `<button class="check" role="checkbox" aria-checked="${checked}" data-action="${action}" ${key ? `data-key="${key}"` : ""} title="${title}"><span class="check-box" aria-hidden="true"><i class="ph-bold ph-check"></i></span>${label}</button>`;
 
   /* The path is a row of dropdowns, one per level, indexed by its place in `state.scope`. Each
      keeps its level label; until something is picked it reads "All …", which is also the way back
-     to the level above. A dropdown appears once the level before it has been picked. */
+     to the level above. A dropdown appears once the level before it has been picked. The path stops
+     at the unit: a member's record opens from their row in the list. */
   const LEVELS = [
     null,
     { name: "Component", all: "All components", plural: "Components" },
     { name: "Region", all: "All regions", plural: "Regions" },
     { name: "Unit", all: "All units", plural: "Units" },
-    { name: "Service member", all: "All members", plural: "Members" },
   ];
 
   function levelSelect(i) {
@@ -197,7 +254,8 @@
     const id = state.scope[i];
     const value = id ? D.scopeNodes[id].label : all;
     const open = state.menu === `level-${i}`;
-    const current = i === depth() - 1; // the level the page is showing
+    // The level the page is showing; with a record open, that's still the unit.
+    const current = i === Math.min(depth(), LEVELS.length) - 1;
     // The chevron says each level sits inside the one before it.
     return `
     <li class="level-select">
@@ -258,30 +316,19 @@
     const { all, plural } = LEVELS[i];
     const parent = state.scope[i - 1];
     const chosen = state.scope[i] || "all";
-    const member = i === LEVELS.length - 1;
     const item = (id, body, figure = "") => `
       <button class="menu-item" role="menuitemradio" aria-checked="${id === chosen}" data-action="pick" data-index="${i}" data-id="${id}">
         <span>${body}</span>${figure}
         <i class="ph-bold ph-check check ${id === chosen ? "" : "is-blank"}" aria-hidden="true"></i>
       </button>`;
-    // A member is named with today's MRC and 90-day risk; other levels with size and readiness.
-    const option = (id) => {
-      const row = member && D.unit.roster.find((m) => m.record === id);
-      return item(
-        id,
-        `<strong>${D.scopeNodes[id].label}</strong><small>${row ? `MRC ${row.mrc} today · ${row.risk}% 90-day risk` : membersLine(id)}</small>`,
-        member ? "" : levelFigure(id)
-      );
-    };
+    const option = (id) => item(id, `<strong>${D.scopeNodes[id].label}</strong><small>${membersLine(id)}</small>`, levelFigure(id));
     const options = below(parent);
-    const footer = member
-      ? "Only SSG Ortiz's record is built in this demo"
-      : anyFigure(options) ? `Target ${D.enterprise.target}% · Critical under ${CRITICAL_BELOW}%` : "";
+    const footer = anyFigure(options) ? `Target ${D.enterprise.target}% · Critical under ${CRITICAL_BELOW}%` : "";
     return `
     <div class="menu" role="menu" aria-label="${plural}" style="left:0; top:calc(100% + 6px)">
       ${item("all", `<strong>${all}</strong>`)}
       <div class="menu-sep" role="separator"></div>
-      ${anyFigure(options) && !member ? `<div class="menu-label">Lowest readiness first</div>` : ""}
+      ${anyFigure(options) ? `<div class="menu-label">Lowest readiness first</div>` : ""}
       ${options.map(option).join("")}
       ${footer ? `<div class="menu-footer">${footer}</div>` : ""}
     </div>`;
@@ -331,6 +378,9 @@
         ${D.tiles.map((t) => explainable(t.id, tile(t))).join("")}
       </section>`;
     const components = explainable("below", belowCard());
+    // Components sits under the queue, as What to watch does for a unit, so this column scrolls
+    // with the page.
+    const side = `<div class="action-rail is-flowing">${queue}${components}</div>`;
     return `
     <div class="page ${rail ? "has-rail" : ""}">
       <div class="page-head">
@@ -342,8 +392,7 @@
       </div>
       ${
         rail
-          ? `<div class="page-main">${signals}${components}${explainable("drivers", driversCard())}</div>
-             <div class="action-rail">${queue}</div>`
+          ? `<div class="page-main">${signals}${explainable("drivers", driversCard())}</div>${side}`
           : `${signals}${queue}${components}${explainable("drivers", driversCard())}`
       }
     </div>`;
@@ -444,6 +493,27 @@
     </article>`;
   }
 
+  /* What each value is judged against: a meter with its reference marked, or the parts of a count. */
+  function tileCompare(t) {
+    if (t.parts)
+      return `<ul class="tile-parts">${t.parts.map(([name, n]) => `<li><span>${name}</span><b class="num">${n}</b></li>`).join("")}</ul>`;
+    const { value, min, max, mark } = t.meter;
+    const x = (v) => ((v - min) / (max - min)) * 100;
+    // The reference is whichever of the two lines names it: the period elapsed, or the target.
+    const reference = t.id === "contract" ? t.note : t.meta;
+    return `
+    <div class="tile-meter">
+      <div class="meter" role="img" aria-label="${t.value}, ${reference}">
+        <div class="meter-fill is-${t.status}" style="width:${x(value)}%"></div>
+        <div class="meter-target" style="left:${x(mark)}%"></div>
+      </div>
+      <p class="meter-note"><span class="mark-key" aria-hidden="true"></span>${reference}${min ? `<span class="meter-range">Scale ${min}–${max}%</span>` : ""}</p>
+    </div>`;
+  }
+  /* The remaining line: the one the comparison doesn't already show. */
+  const tileFoot = (t) => (t.id === "contract" ? t.meta : t.note);
+
+  /* Tiles always keep the data's order, so each signal is in the same place on every visit. */
   function tile(t) {
     return `
     <article class="tile" aria-labelledby="tile-${t.id}">
@@ -451,9 +521,9 @@
         <h2 class="tile-label" id="tile-${t.id}"><i class="ph ${t.icon}" aria-hidden="true"></i>${t.label}</h2>
         ${explainBtn(t.id)}
       </div>
-      <span class="tile-value">${t.value}</span>
-      <span class="tile-meta">${t.meta}</span>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${status(t.status, t.statusLabel)}<span class="tile-meta">${t.note}</span></div>
+      <div class="tile-reading"><span class="tile-value num">${t.value}</span>${status(t.status, t.statusLabel)}</div>
+      ${tileCompare(t)}
+      <span class="tile-meta tile-foot">${tileFoot(t)}</span>
     </article>`;
   }
 
@@ -595,11 +665,11 @@
       // The panel stays put; only nudge the page if it hasn't reached its resting spot yet.
       const rail = $(".action-rail", root);
       const offset = rail.getBoundingClientRect().top - parseFloat(getComputedStyle(rail).top);
-      if (offset > 1) window.scrollBy({ top: offset, behavior: "smooth" });
+      if (offset > 1) window.scrollBy({ top: offset, behavior: smooth() });
       const list = $(".decision-list", card);
-      list.scrollTo({ top: item.offsetTop, behavior: "smooth" });
+      list.scrollTo({ top: item.offsetTop, behavior: smooth() });
     } else {
-      item.scrollIntoView({ behavior: "smooth", block: "center" });
+      item.scrollIntoView({ behavior: smooth(), block: "center" });
     }
     item.focus({ preventScroll: true });
     item.classList.add("is-flagged");
@@ -622,12 +692,30 @@
     const scaleMax = Math.ceil(max / 5) * 5;
     const sel = rows.find((r) => r.id === state.driver) || rows[0];
     const lead = rows[0];
+    // The ones to look at: the largest groups that together make up at least half. Ties come in together.
+    let running = 0;
+    const floor = rows[rows.findIndex((r) => (running += r.share) >= 50)].share;
+    rows.forEach((r) => { r.top = r.share >= floor; });
+    const top = rows.filter((r) => r.top);
+    const topShare = top.reduce((sum, r) => sum + r.share, 0);
+    const rank = (r, k) => `<span class="driver-rank num ${r.top ? "is-top" : ""}">${k + 1}</span>`;
+    const bolt = '<i class="ph-fill ph-lightning driver-bolt" aria-hidden="true" title="Has a pending decision"></i>';
     const rising = rows.filter((r) => r.change > 0).map((r) => r.name.split(" (")[0]);
 
     const headline =
       i === 0
-        ? `<b>${lead.name}</b> is the largest driver today at ${lead.share}% of non-readiness.`
-        : `By ${hz().label.toLowerCase()}, <b>${lead.name}</b> leads at ${lead.share}%.${rising.length ? ` Rising: ${rising.slice(0, 3).join(", ")}.` : ""}`;
+        ? `<b>${top.length} groups make up ${topShare}%</b> of non-readiness today. ${lead.name} is the largest at ${lead.share}%.`
+        : `By ${hz().label.toLowerCase()}, <b>${top.length} groups make up ${topShare}%</b>, led by ${lead.name} at ${lead.share}%.${rising.length ? ` Rising: ${rising.slice(0, 3).join(", ")}.` : ""}`;
+
+    // The total and the key, under both views.
+    const foot = `
+      <div class="drivers-total">
+        <span>100% = <b class="num" style="color:var(--ink)">${fmt(nonReady)}</b> non-ready members ${i > 0 ? `projected at ${hz().label.toLowerCase()} (${state.scenario === "current" ? "current path" : "if decisions approved"})` : "today"}</span>
+        <span class="drivers-key">
+          <span><span class="top-key" aria-hidden="true"></span>Top ${top.length}: ${topShare}% together</span>
+          <span><i class="ph-fill ph-lightning driver-bolt" aria-hidden="true"></i>Has a pending decision</span>
+        </span>
+      </div>`;
 
     const chart = `
       <div class="drivers-head" aria-hidden="true">
@@ -637,11 +725,11 @@
         ${rows
           .map(
             (r, k) => `
-          <button class="driver ${k === 0 ? "lead" : ""}" role="listitem" aria-pressed="${r.id === sel.id}" data-action="driver" data-id="${r.id}"
+          <button class="driver ${r.top ? "is-top" : ""}" role="listitem" aria-pressed="${r.id === sel.id}" data-action="driver" data-id="${r.id}"
             data-tip="${r.name}|${r.share}% of non-readiness|≈ ${fmt(Math.round((r.share / 100) * nonReady))} members${i > 0 ? `|Today: ${r.shares[0]}%` : ""}"
-            aria-label="${r.name}: ${r.share}% of non-readiness, about ${fmt(Math.round((r.share / 100) * nonReady))} members${r.decision ? ". Has a pending decision" : ""}">
-            <span class="driver-rank num">${k + 1}</span>
-            <span class="driver-name"><span>${r.name}</span>${r.decision ? '<i class="ph-fill ph-lightning" style="color:var(--brand-strong);font-size:12px" aria-hidden="true" title="Has a pending decision"></i>' : ""}</span>
+            aria-label="${r.name}: ${r.share}% of non-readiness, about ${fmt(Math.round((r.share / 100) * nonReady))} members${r.top ? `. One of the top ${top.length}` : ""}${r.decision ? ". Has a pending decision" : ""}">
+            ${rank(r, k)}
+            <span class="driver-name"><span>${r.name}</span>${r.decision ? bolt : ""}</span>
             <span class="driver-track" aria-hidden="true">
               <span class="driver-bar" style="width:${(r.share / scaleMax) * 100}%"></span>
               ${i > 0 ? `<span class="driver-ghost" style="left:calc(${(r.shares[0] / scaleMax) * 100}% - 1px)"></span>` : ""}
@@ -652,23 +740,21 @@
           )
           .join("")}
       </div>
-      <div class="drivers-total">
-        <span>100% = <b class="num" style="color:var(--ink)">${fmt(nonReady)}</b> non-ready members ${i > 0 ? `projected at ${hz().label.toLowerCase()} (${state.scenario === "current" ? "current path" : "if decisions approved"})` : "today"}</span>
-        <span><i class="ph-fill ph-lightning" style="color:var(--brand-strong)" aria-hidden="true"></i> has a pending decision</span>
-      </div>`;
+      ${foot}`;
 
     const table = `
-      <table class="table">
+      <table class="table drivers-table">
         <caption class="sr-only">Share of non-readiness by data group</caption>
-        <thead><tr><th>Data group</th>${D.horizons.map((h, k) => `<th class="right" ${k === i ? 'style="color:var(--ink)"' : ""}>${h.label}</th>`).join("")}<th class="right">Members (${hz().short})</th></tr></thead>
+        <thead><tr><th>#</th><th>Data group</th>${D.horizons.map((h, k) => `<th class="right" ${k === i ? 'style="color:var(--ink)"' : ""}>${h.label}</th>`).join("")}<th class="right">Members (${hz().short})</th></tr></thead>
         <tbody>
           ${rows
             .map(
-              (r) => `<tr><td>${r.name}</td>${r.shares.map((s, k) => `<td class="right num" ${k === i ? 'style="font-weight:600"' : ""}>${s}%</td>`).join("")}<td class="right num">${fmt(Math.round((r.share / 100) * nonReady))}</td></tr>`
+              (r, n) => `<tr ${r.top ? 'class="is-top"' : ""}><td>${rank(r, n)}</td><th scope="row">${r.name}${r.top ? `<span class="sr-only">, one of the top ${top.length}</span>` : ""}${r.decision ? `${bolt}<span class="sr-only">, has a pending decision</span>` : ""}</th>${r.shares.map((s, k) => `<td class="right num" ${k === i ? 'style="font-weight:600"' : ""}>${s}%</td>`).join("")}<td class="right num">${fmt(Math.round((r.share / 100) * nonReady))}</td></tr>`
             )
             .join("")}
         </tbody>
-      </table>`;
+      </table>
+      ${foot}`;
 
     return `
     <article class="card" data-ai="true" aria-labelledby="drivers-title">
@@ -758,7 +844,7 @@
 
   /* Expanded dialog: the same content with room for the 120-day run of the same numbers. */
   function driverModal() {
-    if (!state.modal) return "";
+    if (state.modal !== "driver") return "";
     const i = state.horizon;
     const base = D.drivers.find((x) => x.id === state.driver);
     const d = { ...base, share: base.shares[i], change: base.shares[i] - base.shares[0] };
@@ -858,7 +944,7 @@
     const row = (child) => {
       const from = state.cameFrom === child;
       return `<li>
-        <button class="level-row ${from ? "is-from" : ""}" data-action="drill" data-id="${child}" data-row="${child}">
+        <button class="level-row" data-action="drill" data-id="${child}" data-row="${child}">
           <span class="level-name"><strong>${D.scopeNodes[child].label}</strong>
             <small>${membersLine(child)}${child === "1-901" ? ` · readiness from a ${D.unit.sample}-member sample` : ""}</small>
             ${from ? '<span class="sr-only">Last opened</span>' : ""}
@@ -897,19 +983,21 @@
     </article>`;
   }
 
+  /* Where a level sits: the levels above it, below the enterprise, separated by slashes. */
+  const trail = () => state.scope.slice(1, Math.min(depth(), LEVELS.length) - 1).map((s) => D.scopeNodes[s].label).join(" / ");
+
   function levelView() {
     const rail = wide.matches;
     const id = here(), node = D.scopeNodes[id];
     const hero = explainable("level", levelHero());
     const queue = explainable("scoped", scopedDecisionCard());
     const list = explainable("below", belowCard());
-    const path = state.scope.slice(1, -1).map((s) => D.scopeNodes[s].label);
     return `
     <div class="page ${rail ? "has-rail" : ""}">
       <div class="page-head">
         <div>
           <h1 id="page-title" tabindex="-1">${node.label}</h1>
-          <p>${[node.level, ...path, membersLine(id), `Data as of ${D.asOf}`].join(" · ")}</p>
+          <p>${[trail(), membersLine(id), `Data as of ${D.asOf}`].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       ${
@@ -923,13 +1011,12 @@
   /* An example level: its place in the path, and a note that it isn't built. */
   function placeholderView() {
     const node = D.scopeNodes[here()];
-    const path = state.scope.slice(1, -1).map((s) => D.scopeNodes[s].label);
     return `
     <div class="page">
       <div class="page-head">
         <div>
           <h1 id="page-title" tabindex="-1">${node.label}</h1>
-          <p>${[`Example ${node.level.toLowerCase()}`, ...path].join(" · ")}</p>
+          <p>${[trail(), `Example ${node.level.toLowerCase()}`].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       <article class="card placeholder" aria-labelledby="placeholder-title">
@@ -994,6 +1081,7 @@
       { label: dismissed ? "Day 90, rest approved" : "Day 90, all approved", note: "After expected no-shows", value: rest, projected: true },
     ];
     const ticks = [0, 25, 50, 75, 100];
+    const shown = pref("notes") === "always"; // otherwise on hover, and read out beside the label
     return `
     <article class="card" data-ai="true" aria-labelledby="unit-impact-title">
       ${cardHead("unitForecast", "unit-impact-title", "Impact by day 90", "Medically ready, with and without approval", aiBadge("AI forecast"))}
@@ -1002,8 +1090,8 @@
           <ul class="impact-rows">
             ${rows
               .map(
-                (r) => `<li class="impact-row">
-                  <span class="impact-label">${r.label}<small>${r.note}</small></span>
+                (r) => `<li class="impact-row" ${shown ? "" : `data-tip="${r.label}|${r.note}"`}>
+                  <span class="impact-label">${r.label}${shown ? `<small>${r.note}</small>` : `<span class="sr-only">, ${r.note}</span>`}</span>
                   <span class="impact-track" aria-hidden="true">${ticks.map((t) => `<i class="impact-grid" style="left:${t}%"></i>`).join("")}<span class="impact-bar ${r.projected ? "is-projected" : ""}" style="width:${r.value}%"></span><i class="impact-target"></i></span>
                   <span class="impact-value num">${status(level(r.value), `${pct(r.value)}<span class="sr-only"> ${STATUS[level(r.value)].label}</span>`)}</span>
                 </li>`
@@ -1043,34 +1131,65 @@
     </article>`;
   }
 
+  /* A record carries the first three watch items, as the case-study screen does. */
+  const RECORD_WATCH = 3;
+  const watchList = (items, heading = "h3") => `
+    <ul class="watch-list">
+      ${items
+        .map(
+          (w) => `<li class="watch ${STATUS[w.status].cls}">
+            <span class="status ${STATUS[w.status].cls}"><i class="ph-fill ${STATUS[w.status].icon}" aria-hidden="true"></i><span class="sr-only">${STATUS[w.status].label}:</span></span>
+            <div>
+              <${heading}>${w.title}</${heading}>
+              <p>${w.detail}</p>
+              <p class="watch-why"><b>Why:</b> ${w.why}</p>
+              ${w.record ? `<button class="watch-open" data-action="open-member" data-id="${w.record}" data-key="watch">Open record<i class="ph ph-arrow-right" aria-hidden="true"></i></button>` : ""}
+            </div>
+          </li>`
+        )
+        .join("")}
+    </ul>`;
+
   function unitWatchCard() {
     return `
     <article class="card watch-card" data-ai="true" aria-labelledby="unit-watch-title">
       ${cardHead("unitWatch", "unit-watch-title", "What to watch", "Generated from this view. Each item shows why it surfaced.", aiBadge("AI-surfaced"))}
       <div class="watch-scroll" tabindex="0" role="region" aria-label="What to watch list">
-      <ul class="watch-list">
-        ${D.unit.watch
-          .map(
-            (w) => `<li class="watch ${STATUS[w.status].cls}">
-              <span class="status ${STATUS[w.status].cls}"><i class="ph-fill ${STATUS[w.status].icon}" aria-hidden="true"></i><span class="sr-only">${STATUS[w.status].label}:</span></span>
-              <div>
-                <h3>${w.title}</h3>
-                <p>${w.detail}</p>
-                <p class="watch-why"><b>Why:</b> ${w.why}</p>
-                ${w.record ? `<button class="watch-open" data-action="open-member" data-id="${w.record}" data-key="watch">Open record<i class="ph ph-arrow-right" aria-hidden="true"></i></button>` : ""}
-              </div>
-            </li>`
-          )
-          .join("")}
-      </ul>
+      ${watchList(D.unit.watch)}
       </div>
     </article>`;
   }
 
-  /* The first rows are the ones needing attention: those about to lose ready status, then
-     those not ready today. The rest follow by risk, the order they're stored in. */
-  const ROSTER_VISIBLE = 5; // rows in view; the rest scroll
+  /* The list is grouped by what happens to ready status by day 90, so the members to act on
+     come first. Sorting reorders members within their group; the groups stay put. */
+  const rosterVisible = () => (pref("density") === "compact" ? 7 : 5); // member rows in view; the rest scroll
   const isReady = (mrc) => mrc <= 2;
+  // The member's day-90 values, with AI-guided action applied when it's on.
+  const outlook = (m) => (state.guided && m.guided) || m;
+  const ROSTER_GROUPS = [
+    { title: "Will lose ready status by day 90", has: (m) => isReady(m.mrc) && !isReady(outlook(m).mrc90) },
+    { title: "Not ready today", has: (m) => !isReady(m.mrc) },
+    { title: "Staying ready", has: (m) => isReady(m.mrc) && isReady(outlook(m).mrc90) },
+  ];
+  const SEVERITY = { good: 0, warning: 1, critical: 2 };
+  /* A sortable column: how it compares two members (ascending) and which way it starts. */
+  const SORTS = {
+    name: { label: "Member", first: "asc", value: (m) => m.name.split(" ").pop() },
+    attention: { label: "Needs attention", first: "desc", value: (m) => SEVERITY[m.color] },
+    mrc: { label: 'MRC today <span aria-hidden="true">→</span><span class="sr-only">and at</span> day 90', first: "desc", value: (m) => outlook(m).mrc90 * 10 + m.mrc },
+    risk: { label: "Risk", first: "desc", value: (m) => outlook(m).risk, title: "90-day risk of MRC 3 or 4" },
+  };
+
+  function sortMembers(list) {
+    const { key, dir } = state.sort;
+    const { value } = SORTS[key];
+    const sign = dir === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const x = value(a), y = value(b);
+      if (x === null || y === null) return (x === null) - (y === null); // no figure goes last either way
+      return sign * (typeof x === "string" ? x.localeCompare(y) : x - y);
+    });
+  }
 
   function rosterRows() {
     const q = state.memberSearch.trim().toLowerCase();
@@ -1081,55 +1200,78 @@
     );
   }
 
+  function sortHeading(key) {
+    const { label, title } = SORTS[key];
+    const on = state.sort.key === key;
+    const up = on && state.sort.dir === "asc";
+    return `<th scope="col" ${on ? `aria-sort="${up ? "ascending" : "descending"}"` : ""} ${title ? `title="${title}"` : ""}><button class="sort" data-action="sort" data-value="${key}"><span>${label}</span><i class="ph-bold ${up ? "ph-arrow-up" : "ph-arrow-down"}" aria-hidden="true"></i></button></th>`;
+  }
+
   function rosterTable() {
     const found = rosterRows();
     if (!found.length) return `<p class="members-empty" role="status"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>No members match.</p>`;
     const why = (kind) => D.unit.indicators.find((c) => c.status === kind).short;
+    const mrcMark = (mrc) =>
+      status(isReady(mrc) ? "good" : "critical", `MRC ${mrc}<span class="sr-only">, ${isReady(mrc) ? "ready" : "not ready"}</span>`);
     const row = (m) => {
-      const next = (state.guided && m.guided) || m;
-      const was = next.mrc90 !== m.mrc90 ? `<small>was MRC ${m.mrc90}</small>` : "";
+      const next = outlook(m);
+      const was = next.mrc90 !== m.mrc90 ? `<small>was MRC ${m.mrc90} at day 90</small>` : "";
       const wasRisk = next.risk !== m.risk ? `<small>was ${m.risk}%</small>` : "";
+      const risk =
+        next.risk === null
+          ? '<span class="muted" title="Not ready today">—</span><span class="sr-only">Not ready today</span>'
+          : `<span class="risk"><span class="risk-track" aria-hidden="true"><span style="width:${next.risk}%"></span></span><span class="num">${next.risk}%</span></span>${wasRisk}`;
       const name = `<span>${m.rank} ${m.name}</span>`;
       const id = memberId(m);
       const open = here() === id;
       const from = state.cameFrom === id;
       // The whole row opens the record; the name is the keyboard's way in.
-      return `<tr class="${open ? "is-open" : from ? "is-from" : ""}" data-action="open-member" data-id="${id}">
+      return `<tr class="member-row ${open ? "is-open" : ""}" data-action="open-member" data-id="${id}">
         <th scope="row"><button class="member-link" data-action="open-member" data-id="${id}" data-key="roster" aria-haspopup="dialog">${name}<i class="ph ph-caret-right" aria-hidden="true"></i></button><small>******${m.id} · ${m.subunit}</small>${from ? '<span class="sr-only">Last opened</span>' : ""}</th>
-        <td>${status(m.color)}<small>MRC ${m.mrc} · ${why(m.color)}</small></td>
-        <td class="roster-items">${m.items || '<span class="muted">Nothing due</span>'}</td>
-        <td>${status(isReady(next.mrc90) ? "good" : "critical", `MRC ${next.mrc90}<span class="sr-only">, ${isReady(next.mrc90) ? "ready" : "not ready"}</span>`)}${was}</td>
-        <td class="right num">${next.risk === null ? '<span class="muted" title="Not ready today">—</span><span class="sr-only">Not ready today</span>' : `${next.risk}%${wasRisk}`}</td>
+        <td class="roster-attention"><span class="roster-why">${status(m.color)}<small>${why(m.color)}</small></span>${m.items ? `<span>${m.items}</span>` : ""}</td>
+        <td><span class="mrc-path">${mrcMark(m.mrc)}<i class="ph ph-arrow-right" aria-hidden="true"></i><span class="sr-only">at day 90</span>${mrcMark(next.mrc90)}</span>${was}</td>
+        <td>${risk}</td>
         <td>${next.request || '<span class="muted">Not needed</span>'}</td>
       </tr>`;
     };
+    const groups = ROSTER_GROUPS.map((g) => ({ ...g, members: sortMembers(found.filter(g.has)) })).filter((g) => g.members.length);
     return `
       <div class="roster-scroll" tabindex="0" role="region" aria-label="Service member list">
         <table class="table roster">
           <thead><tr>
-            <th scope="col">Member</th><th scope="col">Today</th><th scope="col">Needs attention</th>
-            <th scope="col">Day 90</th><th scope="col" class="right" title="90-day risk of MRC 3 or 4">Risk</th><th scope="col">Service request</th>
+            ${Object.keys(SORTS).map(sortHeading).join("")}<th scope="col">Service request</th>
           </tr></thead>
-          <tbody>${found.map(row).join("")}</tbody>
+          ${groups
+            .map(
+              (g) => `<tbody>
+            <tr class="roster-group"><th colspan="5" scope="colgroup">${g.title}<span class="num">${g.members.length}</span></th></tr>
+            ${g.members.map(row).join("")}
+          </tbody>`
+            )
+            .join("")}
         </table>
       </div>
-      <p class="roster-foot num" role="status">${found.length} member${found.length === 1 ? "" : "s"}${found.length > ROSTER_VISIBLE ? ". Scroll the list to see all." : ""}${found.some((m) => m.record) ? " Only SSG Ortiz's record is built." : ""}</p>`;
+      <p class="roster-foot num" role="status">${found.length} member${found.length === 1 ? "" : "s"}${found.length > rosterVisible() ? ". Scroll the list to see all." : ""}${found.some((m) => m.record) ? " Only SSG Ortiz's record is built." : ""}</p>`;
   }
 
-  /* Rows differ in height as text wraps, so the list is measured to end exactly after the fifth. */
+  /* Rows differ in height as text wraps, so the list is measured to end exactly after the last
+     member in view. Group headings stick just under the column headings. */
   function sizeRoster() {
     const box = $(".roster-scroll", root);
     if (!box) return;
     box.style.maxHeight = "";
-    const last = box.querySelectorAll("tbody tr")[ROSTER_VISIBLE - 1];
-    if (!last || !last.offsetHeight || !last.nextElementSibling) return;
+    box.style.setProperty("--roster-head", `${box.querySelector("thead").offsetHeight}px`);
+    const rows = box.querySelectorAll(".member-row");
+    const visible = rosterVisible();
+    const last = rows[visible - 1];
+    if (!last || !last.offsetHeight || rows.length <= visible) return;
     const height = last.getBoundingClientRect().bottom - box.querySelector("table").getBoundingClientRect().top;
     box.style.maxHeight = `${Math.ceil(height + box.offsetHeight - box.clientHeight)}px`; // plus borders and any scrollbar
   }
 
   function unitMembersCard() {
     const u = D.unit;
-    const ready90 = u.roster.filter((m) => isReady(((state.guided && m.guided) || m).mrc90)).length;
+    const ready90 = u.roster.filter((m) => isReady(outlook(m).mrc90)).length;
     const count = (kind, label, n, title) =>
       `<button class="count" data-action="member-color" data-value="${kind}" aria-pressed="${state.memberColor === kind}" title="${title}">${label}<span class="num">${n}</span></button>`;
     const tools = `
@@ -1147,8 +1289,7 @@
         </div>
         <div class="members-bar">
           <p class="members-outlook" role="status">Day 90 ${state.guided ? "with AI-guided action" : "on the current path"}: <b>${ready90} of ${u.sample} ready</b> (${pct((ready90 / u.sample) * 100)})</p>
-          <span class="members-note">${u.guidedNote}</span>
-          ${checkOption("guided", state.guided, "AI-guided action", u.guidedNote)}
+          ${checkOption("guided", state.guided, "AI-guided action", GUIDED_TITLE)}
         </div>
         <div id="roster">${rosterTable()}</div>
       </div>
@@ -1223,7 +1364,7 @@
           <p class="card-subtitle">${r.detail}</p>
         </div>
         <div class="card-actions">
-          ${checkOption("guided", state.guided, "AI-guided action", D.unit.guidedNote, "drawer")}
+          ${checkOption("guided", state.guided, "AI-guided action", GUIDED_TITLE, "drawer")}
           ${closeRecordBtn}
         </div>
       </div>
@@ -1249,6 +1390,15 @@
             state.recordOpen
               ? `<p class="member-note">Fields from the readiness system's individual readiness extract.</p>
                  <dl class="record-fields">${r.fields.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join("")}</dl>`
+              : ""
+          }
+        </section>
+        <section>
+          <h3><button class="record-toggle" data-action="watch" aria-expanded="${state.watchOpen}"><span>What to watch ${aiBadge("AI-surfaced")}</span><i class="ph ${state.watchOpen ? "ph-caret-up" : "ph-caret-down"}" aria-hidden="true"></i></button></h3>
+          ${
+            state.watchOpen
+              ? `<p class="member-note">For the battalion as a whole, not only this member.</p>
+                 ${watchList(D.unit.watch.slice(0, RECORD_WATCH), "h4")}`
               : ""
           }
         </section>
@@ -1289,7 +1439,7 @@
       <div class="page-head">
         <div>
           <h1 id="page-title" tabindex="-1">${D.scopeNodes["1-901"].label}</h1>
-          <p>Unit · Army National Guard · Texas · ${D.unit.members} service members · Data as of ${D.asOf}</p>
+          <p>${trail()} · ${D.unit.members} service members · Data as of ${D.asOf}</p>
         </div>
       </div>
       ${
@@ -1297,6 +1447,31 @@
           ? `<div class="page-main">${answer}${rest}</div>${side}`
           : `${answer}${queue}${watch}${rest}`
       }
+    </div>`;
+  }
+
+  /* ---------------- preferences dialog ---------------- */
+  function preferencesModal() {
+    if (state.modal !== "preferences") return "";
+    const row = ({ key, label, help, options }) => `
+      <div class="pref">
+        <div class="pref-text"><h3 id="pref-${key}">${label}</h3><p id="pref-${key}-help">${help}</p></div>
+        <div class="segmented" role="group" aria-labelledby="pref-${key}" aria-describedby="pref-${key}-help">
+          ${options.map(([value, text]) => `<button data-action="pref" data-key="${key}" data-value="${value}" aria-pressed="${pref(key) === value}">${text}</button>`).join("")}
+        </div>
+      </div>`;
+    return `
+    <div class="scrim modal-scrim open" data-action="close-modal"></div>
+    <div class="modal prefs" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="sheet-header">
+        <h2 id="modal-title">Preferences</h2>
+        <button class="btn btn-ghost btn-icon" data-action="close-modal" data-key="prefs" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <div class="prefs-list">${PREFS.map(row).join("")}</div>
+      <div class="prefs-foot">
+        <p>Changes apply right away and are saved in this browser.</p>
+        <button class="btn btn-primary" data-action="close-modal" data-key="done">Done</button>
+      </div>
     </div>`;
   }
 
@@ -1339,8 +1514,7 @@
     state.revealProjection = false;
     const yMin = 80, yMax = 98; // the x-axis sits on the lowest labelled value
     const xs = D.horizons.map((h) => h.key);
-    const inset = 20; // keeps Today and its highlight clear of the y-axis
-    const x = (d) => m.l + inset + (d / 120) * (iw - inset);
+    const x = (d) => m.l + (d / 120) * iw; // Today sits on the y-axis
     const y = (v) => m.t + (1 - (v - yMin) / (yMax - yMin)) * ih;
     const cur = series("current"), dec = series("decisions");
     const path = (arr) => arr.map((v, i) => `${i ? "L" : "M"}${x(xs[i]).toFixed(1)},${y(v).toFixed(1)}`).join("");
@@ -1383,7 +1557,7 @@
     const hit = $("#trend-hit", host), cross = $("#trend-cross", host);
     // Nearest horizon to the pointer.
     const nearest = (ev) => {
-      const d = ((ev.clientX - hit.getBoundingClientRect().left - inset) / (iw - inset)) * 120;
+      const d = ((ev.clientX - hit.getBoundingClientRect().left) / iw) * 120;
       return Math.max(0, Math.min(4, Math.round(d / 30)));
     };
     hit.addEventListener("mousemove", (ev) => {
@@ -1453,7 +1627,8 @@
   let sheetOpener = ""; // control to return to when the explain drawer closes
 
   function closeOverlays() {
-    const returnTo = state.sheet ? sheetOpener : state.menu ? `[data-menu="${state.menu}"]` : state.modal ? '[data-action="expand-detail"]' : "";
+    const dialogOpener = { driver: '[data-action="expand-detail"]', preferences: '[data-menu="avatar"]' }[state.modal];
+    const returnTo = state.sheet ? sheetOpener : state.menu ? `[data-menu="${state.menu}"]` : dialogOpener || "";
     state.modal = false;
     state.sheet = null;
     state.menu = null;
@@ -1495,8 +1670,19 @@
     if (!box) return;
     const below = box.bottom - window.innerHeight + 16;
     const above = box.top - 16;
-    if (below > 0) window.scrollBy({ top: below, behavior: "smooth" });
-    else if (above < 0) window.scrollBy({ top: above, behavior: "smooth" });
+    if (below > 0) window.scrollBy({ top: below, behavior: smooth() });
+    else if (above < 0) window.scrollBy({ top: above, behavior: smooth() });
+  }
+
+  /* The submenu is shown and hidden in place, so pointing at it never redraws the menu. */
+  let submenuTimer;
+  function setSubmenu(open) {
+    clearTimeout(submenuTimer);
+    state.submenu = open;
+    const list = $(".submenu", root);
+    if (!list) return;
+    list.hidden = !open;
+    $('[data-action="demo-view"]', root).setAttribute("aria-expanded", open);
   }
 
   /* ---------------- render ---------------- */
@@ -1509,7 +1695,7 @@
     const body = isPlaceholder(here()) ? placeholderView() : atUnit() ? unitView() : depth() === 1 ? agencyView() : levelView();
     root.className = [state.explain && "explain-on", state.focus && "focus-on"].filter(Boolean).join(" ");
     BOXES.forEach((s) => { const box = $(s, root); if (box) boxAt[s] = box.scrollTop; });
-    root.innerHTML = header() + contextBar() + `<main>${body}</main>` + memberDrawer() + `<div class="focus-veil" data-action="close-focus"></div>` + sheet() + driverModal();
+    root.innerHTML = header() + contextBar() + `<main>${body}</main>` + memberDrawer() + `<div class="focus-veil" data-action="close-focus"></div>` + sheet() + driverModal() + preferencesModal();
     drawTrend();
     sizeRoster();
     keepMenuInView();
@@ -1550,7 +1736,7 @@
 
   /* The closed drawer is put back, out of reach, just long enough to slide away. */
   function slideOut(parts) {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reducedMotion()) return;
     parts.forEach((el) => {
       el.classList.remove("is-entering");
       el.classList.add("is-leaving");
@@ -1623,7 +1809,7 @@
     const a = el.dataset.action;
     let focusTarget = selectorFor(el);
     // Using any other control closes an open dropdown.
-    if (a !== "menu" && state.menu) { state.menu = null; $(".menu", root)?.remove(); }
+    if (a !== "menu" && a !== "demo-view" && state.menu) { state.menu = null; $(".menu", root)?.remove(); }
     switch (a) {
       case "toggle-explain":
         // Toggled in place (no redraw) so the panels can animate both ways.
@@ -1634,8 +1820,15 @@
         return;
       case "menu":
         state.menu = state.menu === el.dataset.menu ? null : el.dataset.menu;
+        state.submenu = false;
         // Open on the current choice where there is one, otherwise the first item.
-        render(!state.menu ? focusTarget : '.menu [aria-checked="true"]');
+        // The account menu has no current choice: opened by mouse, focus stays on the avatar.
+        if (state.menu === "avatar") render(ev.detail ? focusTarget : '[data-action="demo-view"]');
+        else render(!state.menu ? focusTarget : '.menu [aria-checked="true"]');
+        return;
+      case "demo-view":
+        setSubmenu(true);
+        if (!ev.detail) $('.submenu [aria-checked="true"]', root)?.focus(); // opened from the keyboard
         return;
       case "persona": {
         const p = D.personas.find((x) => x.id === el.dataset.persona);
@@ -1657,6 +1850,13 @@
         state.memberColor = el.dataset.value;
         $(".roster-scroll", root)?.scrollTo(0, 0); // a new list starts at the top
         break;
+      case "sort": {
+        const key = el.dataset.value;
+        const flipped = state.sort.dir === "asc" ? "desc" : "asc";
+        state.sort = { key, dir: state.sort.key === key ? flipped : SORTS[key].first };
+        $(".roster-scroll", root)?.scrollTo(0, 0);
+        break;
+      }
       case "new-request": showToast("Service requests aren't built yet", "ph-plus"); return;
       case "driver": state.driver = el.dataset.id; break;
       case "driver-view": state.driverView = el.dataset.value; break;
@@ -1669,7 +1869,9 @@
         focusTarget = `[data-action="decide"][data-id="${el.dataset.id}"]`; break;
       case "close-sheet":
       case "close-modal": closeOverlays(); return;
-      case "expand-detail": state.modal = true; focusTarget = ".modal .btn-icon"; break;
+      case "expand-detail": state.modal = "driver"; focusTarget = ".modal .btn-icon"; break;
+      case "preferences": state.modal = "preferences"; focusTarget = ".modal .btn-icon"; break;
+      case "pref": setPref(el.dataset.key, el.dataset.value); break;
       case "focus": setFocus(state.focus === el.dataset.key ? null : el.dataset.key); return;
       case "close-focus": setFocus(null); return;
       case "home": ev.preventDefault(); go(persona().scope, { fresh: true }); return;
@@ -1686,12 +1888,7 @@
         const i = +el.dataset.index, id = el.dataset.id;
         const trigger = `[data-menu="level-${i}"]`;
         const next = id === "all" ? state.scope.slice(0, i) : [...state.scope.slice(0, i), id];
-        const record = LEVELS.length - 1; // the member dropdown opens and closes a record
         if (pathOf(next) === pathOf(state.scope)) { render(trigger); return; }
-        if (i === record) {
-          memberOpener = trigger;
-          if (id === "all") { closeMember(); return; }
-        }
         go(next); return;
       }
       case "open-member": {
@@ -1703,6 +1900,7 @@
       case "close-member":
       case "dismiss-member": closeMember(); return;
       case "record": state.recordOpen = !state.recordOpen; break;
+      case "watch": state.watchOpen = !state.watchOpen; break;
     }
     render(focusTarget);
     if (a === "decide" || a === "open-decision") showOpenStep();
@@ -1732,9 +1930,39 @@
     el.onmouseleave = hideTip;
   });
 
+  // Pointing at "Demo view" opens its list. Moving to another item closes it after a moment, so a
+  // slanted path toward the list doesn't lose it.
+  root.addEventListener("mouseover", (ev) => {
+    if (state.menu !== "avatar") return;
+    if (ev.target.closest(".menu-sub")) setSubmenu(true);
+    else if (ev.target.closest(".account-menu > .menu-item")) {
+      clearTimeout(submenuTimer);
+      submenuTimer = setTimeout(() => setSubmenu(false), 250);
+    }
+  });
+
   document.addEventListener("keydown", (ev) => {
+    if (state.menu === "avatar") {
+      const trigger = $('[data-action="demo-view"]', root);
+      // Either arrow goes in: right follows the chevron, left follows where the list opens. Inside,
+      // right arrow or Escape comes back.
+      if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && document.activeElement === trigger) {
+        setSubmenu(true);
+        $('.submenu [aria-checked="true"]', root)?.focus();
+        ev.preventDefault();
+        return;
+      }
+      if ((ev.key === "ArrowRight" || ev.key === "Escape") && $(".submenu", root)?.contains(document.activeElement)) {
+        setSubmenu(false);
+        trigger.focus();
+        ev.preventDefault();
+        return;
+      }
+    }
     if (state.menu && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
-      const items = [...root.querySelectorAll(".menu .menu-item:not([disabled])")];
+      // Arrows move within the menu that has focus, not into its submenu.
+      const menu = document.activeElement?.closest(".menu") || $(".menu", root);
+      const items = [...menu.querySelectorAll(".menu-item:not([disabled])")].filter((el) => el.closest(".menu") === menu);
       const step = ev.key === "ArrowDown" ? 1 : -1;
       const at = items.indexOf(document.activeElement);
       items[at < 0 ? 0 : (at + step + items.length) % items.length]?.focus();
@@ -1757,6 +1985,9 @@
   let rt;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); sizeRoster(); }, 120); });
   document.fonts?.ready.then(sizeRoster); // row heights settle once Inter has loaded
+
+  applyPrefs();
+  Object.values(device).forEach((query) => query.addEventListener("change", () => { applyPrefs(); render(); }));
 
   history.scrollRestoration = "manual"; // go() places the page itself
   state.persona = history.state?.persona || state.persona;
