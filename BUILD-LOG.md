@@ -883,3 +883,9 @@ A running history of how this case study was built with Claude: the prompts used
 **What I asked:** Can the repository be made public and later private again? Can we include a license saying no one can copy, recreate or do anything with it?
 - Visibility can be switched both ways, but copies and forks made while it is public stay. Not changed.
 - Added an all-rights-reserved `LICENSE` and a short README section. It can't remove GitHub users' right to view and fork a public repository, and it doesn't claim the case study material.
+
+### Prompt 138: Set the repository to public
+**What I asked:** Push whatever else is needed, and set the repository to public from here.
+- Before switching: scanned the tracked files and history; no keys or passwords found, and no PDF was ever committed. The brief and this log describe the interview, and most commits carry the personal email (raised in Prompt 137's answer).
+- Committed and pushed the license, then set the repository to **public**. A signed-out request confirmed the page loads.
+- To switch back: repository Settings → Danger Zone, or ask Claude. Copies made while public stay.
