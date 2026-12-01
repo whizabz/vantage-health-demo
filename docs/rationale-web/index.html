@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vantage Health redesign: rationale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><i aria-hidden="true"></i><b>Vantage Health</b><span>Readiness intelligence</span></p>
+    <h1>Designed around each persona's job to be done</h1>
+    <p class="lead">The current dashboard works, but everything on it is competing for attention. Each persona has a job to do, so each screen answers what they need to know, then offers the tools to act, then shows the evidence. I redesigned the <b>Agency leader</b> and <b>Unit commander</b> views as a working prototype, changing how data is presented and leaving the model behind it alone.</p>
+  </div>
+</header>
+
+<div class="wrap layout">
+
+<nav class="toc" aria-labelledby="toc-title">
+  <p id="toc-title">Contents</p>
+    <a href="#first-look">First look</a>
+    <a href="#status-shapes">Status shapes</a>
+    <a href="#organization">Organization</a>
+    <a href="#explainability">Explainability</a>
+    <a href="#drill-down">Drill-down</a>
+    <a href="#proof-point">Proof point</a>
+    <a href="#tiles-roster">Tiles and roster</a>
+    <a href="#preferences">Preferences</a>
+    <a href="#system">One system</a>
+    <a href="#assumptions">What's assumed</a>
+</nav>
+
+<main>
+
+  <!-- ---------- First look ---------- -->
+  <section class="decision" id="first-look" aria-labelledby="first-title">
+    <figure class="shot" data-shot="agency-first">
+      <div class="frame">
+        <img src="shots/agency-first.webp" alt="The Agency leader landing page: joint force readiness and a forecast, three signal tiles, and a decision queue in the right column.">
+      </div>
+      <figcaption>Agency leader, landing page</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">First look · Agency leader</p>
+      <h2 id="first-title">One answer, then one action</h2>
+      <p class="before"><b>Before:</b> four tiles, a trend chart, a nine-slice pie and a decision table competed at the same weight.</p>
+      <ol class="notes">
+        <li data-n="1">Today's readiness is the largest figure on the page, with the gap to target beside it.</li>
+        <li data-n="2">Day 90 side by side: the current path misses the target; approving the decisions meets it.</li>
+        <li data-n="3">One full-width button leads to the decisions.</li>
+        <li data-n="4">Decisions have their own column, so what to do stays apart from what to know.</li>
+      </ol>
+      <p class="why"><b>Why:</b> the leader's first question is "is the force ready?", so the page answers it before anything else.</p>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="unit-title">
+    <figure class="shot" data-shot="unit-first">
+      <div class="frame">
+        <img src="shots/unit-first.webp" alt="The Unit commander headline: unit readiness today and at day 90, beside a chart of impact by day 90.">
+      </div>
+      <figcaption>Unit commander, top of the page</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">First look · Unit commander</p>
+      <h2 id="unit-title">Today looks fine. Day 90 doesn't.</h2>
+      <p class="before"><b>Before:</b> the day-90 figure, 75.0%, sat in a sentence inside the decisions card.</p>
+      <ol class="notes">
+        <li data-n="1">91.7% ready today, above the target.</li>
+        <li data-n="2">Directly under it: 75.0% by day 90 if nothing is approved, marked Critical.</li>
+        <li data-n="3">Impact by day 90 compares today, no approvals, your approvals so far and all approved against the 90% line. It updates with each decision.</li>
+      </ol>
+      <p class="why"><b>Why:</b> the commander's risk is the drop, so it sits with today's figure.</p>
+    </div>
+  </section>
+
+  <!-- ---------- Status shapes ---------- -->
+  <section class="block" id="status-shapes" aria-labelledby="status-title">
+    <p class="kicker">Status shapes</p>
+    <h2 id="status-title">More sides, more attention</h2>
+    <p class="intro">The number of sides tells you how much attention something needs. Every status also carries a color and a word.</p>
+    <div class="severity">
+      <ul class="scale">
+        <li><i class="ph-fill ph-triangle" aria-hidden="true"></i><span>3 sides</span><b>On track</b></li>
+        <li><i class="ph-fill ph-square" aria-hidden="true"></i><span>4 sides</span><b>At risk</b></li>
+        <li><i class="ph-fill ph-pentagon" aria-hidden="true"></i><span>5 sides</span><b>Critical</b></li>
+      </ul>
+      <p class="axis"><span>Less attention</span><i aria-hidden="true"></i><span>More attention</span></p>
+    </div>
+    <p class="note"><b>Before:</b> a red square, an amber triangle and a green circle, in no order you could work out from the shapes.</p>
+    <p class="note"><b>Why:</b> anyone can rank the shapes by counting, so the order holds without color. It's a new habit and needs testing, since a triangle often reads as a warning.</p>
+  </section>
+
+  <!-- ---------- Organization ---------- -->
+  <section class="decision is-narrow" id="organization" aria-labelledby="queue-title">
+    <figure class="shot" data-shot="queue">
+      <div class="frame">
+        <img src="shots/queue.webp" alt="The decision queue with the first decision open and two closed below it.">
+      </div>
+      <figcaption>Agency leader, Decision queue</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Organization</p>
+      <h2 id="queue-title">Decisions are a checklist</h2>
+      <p class="before"><b>Before:</b> a table with dense impact text, under rows of bundling and "If ignored, by" buttons.</p>
+      <ol class="notes">
+        <li data-n="1">What the pending decisions are worth together, and how they're ranked: readiness gained per dollar.</li>
+        <li data-n="2">Progress through the queue.</li>
+        <li data-n="3">The three numbers behind the choice: gain by day 90, cost, and points per $1M.</li>
+        <li data-n="4">Scope, owner, members, no-show rate and driver, each with its label.</li>
+        <li data-n="5">Dismiss and Approve are the same width, so saying no is as easy as saying yes.</li>
+      </ol>
+      <p class="why"><b>Why:</b> one step is open at a time. It reads as work to do, in the order a leader judges it: what, how urgent, what it's worth, why.</p>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="horizon-title">
+    <figure class="shot" data-shot="horizon">
+      <div class="frame">
+        <img src="shots/horizon.webp" alt="Projections ticked and Horizon set to Day 90: the forecast shows the current path and a dotted line for approved decisions.">
+      </div>
+      <figcaption>Agency leader, Projections on, Horizon at Day 90</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Organization</p>
+      <h2 id="horizon-title">One time control, one projection switch</h2>
+      <p class="before"><b>Before:</b> a five-point View slider and an AI-guided action switch at the top, plus separate "If ignored, by" buttons on the queue.</p>
+      <ol class="notes">
+        <li data-n="1">Projections is a checkbox, off by default. It adds the "If decisions approved" line.</li>
+        <li data-n="2">Horizon picks the day. It never changes on its own.</li>
+        <li data-n="3">Solid is the current path and dotted is the scenario. The orange marker is the selected day.</li>
+        <li data-n="4">At a future day, the readiness card adds the projected value and names its path.</li>
+      </ol>
+      <p class="why"><b>Why:</b> each control does one thing, and you can see what it did.</p>
+    </div>
+  </section>
+
+  <section class="decision is-narrow" aria-labelledby="watch-title">
+    <figure class="shot" data-shot="watch">
+      <div class="frame">
+        <img src="shots/watch.webp" alt="The What to watch list: items with a status shape, a headline, detail and why each surfaced.">
+      </div>
+      <figcaption>Unit commander, What to watch, scrolled to the end</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Organization</p>
+      <h2 id="watch-title">Warnings sit under the decisions</h2>
+      <p class="before"><b>Before:</b> a tall panel beside the member summary and the decisions, with nothing ranking the three.</p>
+      <ol class="notes">
+        <li data-n="1">Each item leads with its status shape.</li>
+        <li data-n="2">Every item says why it surfaced.</li>
+        <li data-n="3">An item about one member opens that member's record.</li>
+      </ol>
+      <p class="why"><b>Why:</b> the left column runs from the headline to the members, while actions and warnings share the right. The enterprise page does the same, with Components under its queue.</p>
+    </div>
+  </section>
+
+  <!-- ---------- Explainability ---------- -->
+  <section class="decision is-narrow" id="explainability" aria-labelledby="explain-title">
+    <figure class="shot" data-shot="explain">
+      <div class="frame">
+        <img src="shots/explain.webp" alt="The readiness card lifted, with a short explanation panel under it and a link to the full explanation.">
+      </div>
+      <figcaption>One card's explanation, open</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Explainability</p>
+      <h2 id="explain-title">One button, same place, every card</h2>
+      <p class="before"><b>Before:</b> small "i" icons, some cards with two, opening explanations of uneven depth.</p>
+      <ol class="notes">
+        <li data-n="1">The ƒ button sits at the top right of every card.</li>
+        <li data-n="2">It opens a short answer under that card, and the rest of the page steps back.</li>
+        <li data-n="3">One link goes further, to the full explanation.</li>
+      </ol>
+      <p class="why"><b>Why:</b> there's one place to look, and the quick answer stays on the page. Explain mode, which already worked, still shows every short answer at once.</p>
+    </div>
+  </section>
+
+  <section class="decision is-narrow" aria-labelledby="sheet-title">
+    <figure class="shot" data-shot="sheet">
+      <div class="frame">
+        <img src="shots/sheet.webp" alt="The full explanation drawer: summary, formula, AI and technology, and data sources.">
+      </div>
+      <figcaption>The full explanation</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Explainability</p>
+      <h2 id="sheet-title">Then four sections, always in this order</h2>
+      <p class="before"><b>Before:</b> how much you learned depended on which widget you asked.</p>
+      <ol class="notes">
+        <li data-n="1">What the number means, in plain words.</li>
+        <li data-n="2">The formula, here worked with the page's own figures.</li>
+        <li data-n="3">What AI and technology do here.</li>
+        <li data-n="4">Where the data comes from, and how often it refreshes.</li>
+      </ol>
+      <p class="why"><b>Why:</b> learn the layout once, and you know where to check any number.</p>
+    </div>
+  </section>
+
+  <!-- ---------- Drill-down ---------- -->
+  <section class="decision" id="drill-down" aria-labelledby="levels-title">
+    <figure class="shot" data-shot="levels">
+      <div class="frame">
+        <img src="shots/levels.webp" alt="The Army National Guard page: a path of dropdowns, the component's readiness, and its regions listed below.">
+      </div>
+      <figcaption>One level down: Army National Guard</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Drill-down</p>
+      <h2 id="levels-title">The path stays put, the page keeps one order</h2>
+      <p class="before"><b>Before:</b> a Strategic, Tactical or Individual selector beside unlabelled dropdowns.</p>
+      <ol class="notes">
+        <li data-n="1">One labelled dropdown per level, joined by chevrons. "All regions" or "All units" is also the way back up.</li>
+        <li data-n="2">The level's own readiness comes first.</li>
+        <li data-n="3">What sits below comes next, lowest readiness first. Selecting a row goes down a level.</li>
+      </ol>
+      <p class="why"><b>Why:</b> three things hold your place: the path, the same page order at every level, and Back, which returns to where you'd scrolled. One route is built through to a member; other places are marked "Not built".</p>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="record-title">
+    <figure class="shot" data-shot="record">
+      <div class="frame">
+        <img src="shots/record.webp" alt="A member's record open in a panel over the dimmed battalion page, with an arrow from the member's row to the record.">
+      </div>
+      <figcaption>Unit commander, SSG Ortiz's record</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Drill-down</p>
+      <h2 id="record-title">A member opens over the roster</h2>
+      <p class="before"><b>Before:</b> a separate screen with a summary card, an indicator table, raw fields and a watch panel side by side.</p>
+      <ol class="notes">
+        <li data-n="1">The row you opened stays highlighted behind the panel.</li>
+        <li data-n="2">AI-guided action shows the same record with the guidance applied.</li>
+        <li data-n="3">MRC today, 90-day risk and MRC at day 90 read together.</li>
+        <li data-n="4">How the figures are worked out sits along the foot, always in view.</li>
+      </ol>
+      <p class="why"><b>Why:</b> the battalion stays visible as context, and closing the panel puts you back on the same row.</p>
+    </div>
+  </section>
+
+  <!-- ---------- Proof point ---------- -->
+  <section class="decision" id="proof-point" aria-labelledby="drivers-title">
+    <figure class="shot" data-shot="drivers">
+      <div class="frame">
+        <img src="shots/drivers.webp" alt="Ranked horizontal bars of what drives non-readiness at day 90, the top three darker, with a detail panel for dental readiness.">
+      </div>
+      <figcaption>"What feeds this forecast", redesigned, at Day 90</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Proof point</p>
+      <h2 id="drivers-title">Ranked bars, darker where it matters</h2>
+      <p class="before"><b>Before:</b> a nine-slice pie with six colors, so three repeat, matched through a legend.</p>
+      <ol class="notes">
+        <li data-n="1">The headline gives the takeaway: a few groups make up half or more.</li>
+        <li data-n="2">Those groups get darker bars, filled numbers and bold names.</li>
+        <li data-n="3">At a future day, a tick marks today's value and the last column shows the change.</li>
+        <li data-n="4">Selecting a row shows why, how many members, where they are and the linked decision.</li>
+        <li data-n="5">The same data is one switch away as a table.</li>
+      </ol>
+      <p class="why"><b>Why:</b> lengths compare more accurately than angles, and nobody has to match colors to a legend. The smaller groups stay visible, only quieter.</p>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="table-title">
+    <figure class="shot" data-shot="drivers-table">
+      <div class="frame">
+        <img src="shots/drivers-table.webp" alt="The table view of the drivers, with the same three groups marked and all five horizons in columns.">
+      </div>
+      <figcaption>The table view, at Day 90</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Proof point</p>
+      <h2 id="table-title">The table marks the same groups</h2>
+      <ol class="notes">
+        <li data-n="1">The same filled numbers and bold names as the chart.</li>
+        <li data-n="2">All five horizons sit side by side, with the chosen one in bold.</li>
+        <li data-n="3">The key explains the mark and flags groups with a pending decision.</li>
+      </ol>
+      <p class="why"><b>The rule:</b> darker means the largest groups that together make up at least half of non-readiness, ties included. That's three groups today and four at day 120.</p>
+    </div>
+  </section>
+
+  <!-- ---------- Tiles and roster ---------- -->
+  <section class="decision" id="tiles-roster" aria-labelledby="tiles-title">
+    <figure class="shot" data-shot="tiles">
+      <div class="frame">
+        <img src="shots/tiles.webp" alt="Three tiles: contract burn against the period elapsed, compliance against its target, and critical alerts by type.">
+      </div>
+      <figcaption>Agency leader, the other enterprise signals</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Tile row</p>
+      <h2 id="tiles-title">Each value shows what it's judged against</h2>
+      <p class="before"><b>Before:</b> a figure, a line of text and "Select to see…" on each.</p>
+      <ol class="notes">
+        <li data-n="1">Spend against how much of the contract period has passed.</li>
+        <li data-n="2">Compliance against its target.</li>
+        <li data-n="3">Alerts split by type.</li>
+      </ol>
+      <p class="why"><b>Why:</b> "On pace" can be checked at a glance. The order never changes, so each signal is always in the same place.</p>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="roster-title">
+    <figure class="shot" data-shot="roster">
+      <div class="frame">
+        <img src="shots/roster.webp" alt="The member list grouped by what happens to ready status by day 90, with status filters above it.">
+      </div>
+      <figcaption>Unit commander, My service members</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Roster table</p>
+      <h2 id="roster-title">Grouped by what happens next</h2>
+      <p class="before"><b>Before:</b> counts of Red, Amber and Green members and a search box. A color name doesn't say what to do.</p>
+      <ol class="notes">
+        <li data-n="1">The counts filter the list. Status is color, shape and a word, with the reason under it.</li>
+        <li data-n="2">The first group is the people who will lose ready status by day 90.</li>
+        <li data-n="3">Columns sort within each group, highest risk first to start.</li>
+        <li data-n="4">MRC today and at day 90 sit together, so the change reads in one glance.</li>
+        <li data-n="5">Members who aren't ready today are a separate group.</li>
+      </ol>
+      <p class="why"><b>Why:</b> the commander reaches the names to act on without scanning every row. Member rows are sample data.</p>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="guided-title">
+    <figure class="shot" data-shot="roster-guided">
+      <div class="frame">
+        <img src="shots/roster-guided.webp" alt="The member list with AI-guided action on: fewer members lose ready status, and earlier values show beside new ones.">
+      </div>
+      <figcaption>The same list with AI-guided action on</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Roster table</p>
+      <h2 id="guided-title">See who AI-guided action would change</h2>
+      <p class="before"><b>Before:</b> one switch at the top of the page and another on the card.</p>
+      <ol class="notes">
+        <li data-n="1">One checkbox, on the same row as the day-90 result.</li>
+        <li data-n="2">The result updates in place.</li>
+        <li data-n="3">Members move between groups, so the group at risk shrinks.</li>
+        <li data-n="4">Each earlier value stays under its new one.</li>
+      </ol>
+      <p class="why"><b>Why:</b> the effect shows as named people who move, as well as a new total. These changes are sample data.</p>
+    </div>
+  </section>
+
+  <!-- ---------- Preferences ---------- -->
+  <section class="decision is-narrow is-dialog" id="preferences" aria-labelledby="prefs-title">
+    <figure class="shot" data-shot="preferences">
+      <div class="frame">
+        <img src="shots/preferences.webp" alt="The Preferences dialog: motion, contrast, chart notes, table density and confirmation messages.">
+      </div>
+      <figcaption>Preferences, from the avatar menu</figcaption>
+    </figure>
+    <div class="words">
+      <p class="kicker">Preferences</p>
+      <h2 id="prefs-title">One list of choices that change the screen</h2>
+      <ol class="notes">
+        <li data-n="1">Reduced motion stops the chart draw-in, sliding panels and transitions.</li>
+        <li data-n="2">Increased contrast darkens text, borders, chart colors and status colors.</li>
+        <li data-n="3">Chart notes show on hover, or stay under each label.</li>
+        <li data-n="4">Compact tables fit seven members where five showed.</li>
+        <li data-n="5">Confirmation messages close by themselves, or wait to be closed.</li>
+      </ol>
+      <p class="why"><b>Why:</b> the quiet defaults can stay, because anyone who needs something else can have it. Motion and contrast start from the device setting, and text size is left to the browser.</p>
+    </div>
+  </section>
+
+  <!-- ---------- One system ---------- -->
+  <section class="block" id="system" aria-labelledby="system-title">
+    <p class="kicker">One system</p>
+    <h2 id="system-title">Two personas, the same parts</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">Part</th><th scope="col">Agency leader</th><th scope="col">Unit commander</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Answer card</th><td>Readiness today, and the day-90 outlook with and without decisions</td><td>Readiness today, and day 90 if nothing is approved</td></tr>
+          <tr><th scope="row">Beside it</th><td>Readiness forecast</td><td>Impact by day 90</td></tr>
+          <tr><th scope="row">Decision queue</th><td>Ranked by readiness gained per dollar</td><td>The battalion's own, most urgent first</td></tr>
+          <tr><th scope="row">Under the queue</th><td>Components</td><td>What to watch</td></tr>
+          <tr><th scope="row">Explanations</th><td colspan="2">The same ƒ button, short answer, four-part drawer and Explain mode</td></tr>
+          <tr><th scope="row">Status</th><td colspan="2">The same three shapes and words</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">One HTML, CSS and JavaScript codebase, with shared design tokens and one data file. The other three personas can be new arrangements of these parts; they aren't built.</p>
+    <p class="note">The controls work from the keyboard with a visible focus ring. The prototype is built toward WCAG 2.1 AA and Section 508, and hasn't been audited or tried with a screen reader.</p>
+  </section>
+
+  <!-- ---------- Assumptions ---------- -->
+  <section class="block" id="assumptions" aria-labelledby="assume-title">
+    <p class="kicker">Before judging the numbers</p>
+    <h2 id="assume-title">What's assumed, sampled or left out</h2>
+    <div class="columns">
+      <div>
+        <h3>To confirm</h3>
+        <ul>
+          <li>Readiness below 85% is Critical. Only the 90% target is given.</li>
+          <li>The 90% target applies to the battalion.</li>
+          <li>Why each member status applies: overdue item, item due soon, nothing due.</li>
+          <li>What each bundling setting does. Only Balanced has figures.</li>
+          <li>How partial approvals add up.</li>
+          <li>"Flagged" for AI-guided action means forecast to lose ready status.</li>
+          <li>Who may approve at each level. Today anyone who reaches a level can.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Sample data</h3>
+        <ul>
+          <li>The member list is invented apart from SSG Ortiz's record, including what AI-guided action changes.</li>
+          <li>Extra regions and units are examples, marked "Not built".</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Not carried over or not built</h3>
+        <ul>
+          <li>"If ignored, by" and the "All AI guidance taken" line.</li>
+          <li>The "Included" checkbox on each decision.</li>
+          <li>The guided tour.</li>
+          <li>The Ask AI panel. Its icon is in place.</li>
+          <li>The Program manager, Clinical reviewer and Service member views.</li>
+          <li>A time control on unit and member views: only today and day 90 are given.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+</div>
+
+<script src="shots/marks.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

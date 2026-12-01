@@ -1,0 +1,138 @@
+/* Same tokens as the prototype and the one-page rationale. --mark is used only for annotations,
+   a color the product doesn't use, so a circle or arrow is never read as part of the design. */
+:root {
+  --page: #faf8f2; --surface: #fff; --surface-2: #fbf9f5; --border: #ede8e0; --border-strong: #dcd5c9;
+  --ink: #18181b; --ink-2: #45444a; --ink-3: #66656b; --brand: #ff612b; --mark: #d1157a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 15px/1.55 Inter, system-ui, sans-serif; }
+p, h1, h2, ol, figure { margin: 0; }
+.wrap { width: min(1320px, 100% - 48px); margin-inline: auto; }
+
+.top { padding: 40px 0 0; }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
+.brand i { width: 14px; height: 14px; border: 3px solid var(--brand); border-radius: 50%; }
+.brand b { color: var(--ink); font-weight: 600; }
+h1 { margin-top: 18px; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; font-weight: 600; letter-spacing: -.025em; }
+.lead { max-width: 68ch; margin-top: 12px; font-size: 17px; color: var(--ink-2); }
+.lead b { color: var(--ink); font-weight: 600; }
+
+/* Section links glide to their section, unless the device asks for reduced motion */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* Section links: a row of chips under the introduction, or a floating contents list on wide screens */
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 32px; }
+.toc p { display: none; }
+.toc a { padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; }
+.toc a:hover { border-color: var(--ink-3); }
+:focus-visible { outline: 2px solid #e04e15; outline-offset: 2px; }
+
+/* Screenshot on the left, words on the right, in every section */
+.decision { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr); gap: 36px; align-items: start; padding: 40px 0; border-top: 1px solid var(--border); }
+.frame { position: relative; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 2px rgba(24, 24, 27, .05), 0 12px 32px -16px rgba(24, 24, 27, .18); }
+.frame img { display: block; width: 100%; height: auto; border-radius: 11px; }
+.frame a { display: block; border-radius: 11px; cursor: zoom-in; }
+/* Tall, narrow screenshots keep close to their real size, so they aren't blown up. */
+.decision.is-narrow { grid-template-columns: minmax(0, 460px) minmax(280px, 560px); gap: 48px; }
+.decision.is-narrow.is-dialog { grid-template-columns: minmax(0, 620px) minmax(280px, 1fr); }
+figcaption { margin-top: 10px; font-size: 12.5px; color: var(--ink-3); }
+
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+h2 { margin-top: 6px; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
+.before { margin-top: 12px; font-size: 14px; color: var(--ink-3); }
+.before b, .why b { font-weight: 600; color: var(--ink); }
+.notes { list-style: none; padding: 0; margin-top: 16px; display: grid; gap: 2px; }
+.notes li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 7px 8px; margin-inline: -8px; border-radius: 8px; color: var(--ink-2); }
+.notes li::before { content: attr(data-n); }
+.notes li::before, .badge { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--mark); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; }
+.notes li.is-on { background: var(--surface); }
+.why { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--ink-2); }
+
+/* ---------- Annotations ---------- */
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.ring { position: absolute; border: 2px solid var(--mark); border-radius: 10px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), inset 0 0 0 2px rgba(255, 255, 255, .85); transition: opacity .15s ease; }
+.ring.is-round { border-radius: 50%; }
+/* Badges sit mostly outside their circle, so they don't cover what's circled */
+.badge { position: absolute; top: -17px; left: -17px; box-shadow: 0 0 0 2px #fff; }
+.ring[data-corner="tr"] .badge { left: auto; right: -17px; }
+.ring[data-corner="l"] .badge { top: calc(50% - 11px); left: -27px; }
+.overlay svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.arrow-halo { fill: none; stroke: #fff; stroke-width: 6; vector-effect: non-scaling-stroke; }
+.arrow { fill: none; stroke: var(--mark); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.arrow-head { fill: var(--mark); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.has-focus .ring:not(.is-on) { opacity: .2; }
+
+/* ---------- Lightbox ---------- */
+html:has(.lightbox[open]) { overflow: hidden; }
+.lightbox { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(24, 24, 27, .88); color: #fff; }
+.lightbox[open] { display: flex; flex-direction: column; }
+.lightbox::backdrop { background: transparent; }
+.lightbox-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; }
+.lightbox-bar p { font-size: 13.5px; }
+.lightbox-close { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 18px; cursor: pointer; }
+.lightbox-close:hover { background: rgba(255, 255, 255, .26); }
+.lightbox-stage { flex: 1; min-height: 0; display: flex; overflow: auto; padding: 0 16px 16px; }
+/* Fitted: as large as the window allows, up to 1.4 times actual size (the images are twice that sharp) */
+.lightbox-zoom { flex: none; display: block; width: min(var(--width) * 1.4, 100%, (100vh - 76px) * var(--ratio)); margin: auto; padding: 0; border: 0; border-radius: 10px; background: #fff; cursor: zoom-in; }
+.lightbox-zoom.is-full { width: var(--width); cursor: zoom-out; }
+.lightbox-zoom:disabled { cursor: default; }
+.lightbox-zoom img { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+/* ---------- Sections without a screenshot ---------- */
+.block { padding: 40px 0; border-top: 1px solid var(--border); }
+h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.intro { max-width: 68ch; margin-top: 12px; color: var(--ink-2); }
+.severity { max-width: 720px; margin-top: 20px; }
+.scale { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0; }
+.scale li { display: grid; justify-items: center; gap: 2px; padding: 24px 8px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); text-align: center; }
+.scale i { margin-bottom: 8px; font-size: 56px; }
+.scale span { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.scale b { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+/* The arrow under the shapes: attention rises from left to right */
+.axis { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.axis i { position: relative; flex: 1; height: 2px; background: var(--ink-3); }
+.axis i::after { content: ""; position: absolute; right: 0; top: -4px; width: 8px; height: 8px; border: solid var(--ink-3); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.note b { font-weight: 600; color: var(--ink); }
+.ph-triangle { color: #0f9d3a; } .ph-square { color: #e09a00; } .ph-pentagon { color: #d03b3b; }
+.note { max-width: 80ch; margin-top: 16px; font-size: 14px; color: var(--ink-2); }
+.table-scroll { margin-top: 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 11px 16px; text-align: left; vertical-align: top; border-top: 1px solid var(--border); }
+thead th { border-top: 0; font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
+tbody th { width: 18%; font-weight: 600; }
+td { color: var(--ink-2); }
+.columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.columns > div { padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.columns ul { margin: 10px 0 0; padding-left: 18px; font-size: 14px; color: var(--ink-2); }
+.columns li + li { margin-top: 6px; }
+main { padding-bottom: 48px; }
+@media (min-width: 1100px) {
+  .wrap { width: min(1528px, 100% - 48px); }
+  .top { padding-bottom: 32px; }
+  .layout { display: grid; grid-template-columns: 168px minmax(0, 1fr); column-gap: 40px; }
+  .toc { position: sticky; top: 24px; align-self: start; flex-direction: column; flex-wrap: nowrap; gap: 2px; max-height: calc(100vh - 48px); overflow-y: auto; margin: 40px 0 24px; padding: 2px; }
+  .toc p { display: block; padding: 0 10px; margin-bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .toc a { padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink-3); font-size: 13.5px; }
+  .toc a:hover { color: var(--ink); }
+  .toc a[aria-current] { background: var(--surface); box-shadow: 0 0 0 1px var(--border); color: var(--ink); font-weight: 600; }
+}
+
+@media (max-width: 600px) {
+  table { min-width: 0; font-size: 12.5px; }
+  th, td { padding: 9px 8px; }
+  tbody th { width: 26%; }
+}
+
+@media (max-width: 960px) {
+  .decision, .decision.is-narrow, .decision.is-narrow.is-dialog { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .decision.is-narrow figure { width: min(100%, 460px); }
+  .decision.is-narrow.is-dialog figure { width: min(100%, 620px); }
+  .columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 32px); }
+  .ring { border-width: 1.5px; border-radius: 5px; }
+  .ring .badge { width: 16px; height: 16px; font-size: 10px; top: -11px; left: -11px; box-shadow: 0 0 0 1.5px #fff; }
+  .ring[data-corner="tr"] .badge { left: auto; right: -11px; }
+  .ring[data-corner="l"] .badge { top: calc(50% - 8px); left: -20px; }
+}
+@media (prefers-reduced-motion: reduce) { .ring { transition: none; } }
